@@ -18,7 +18,7 @@
 	<title>{page.status} | Banana OS</title>
 </svelte:head>
 
-<div
+<main
 	class="min-h-screen bg-[#0a0a0a] px-4 pt-4 pb-20 font-mono text-[13px] leading-snug text-[#c4c4c4]"
 >
 	<p><Prompt /> cd {page.url.pathname}</p>
@@ -34,4 +34,4 @@
 		<a class="hover:text-theme" href={resolve('/')}>cd ~</a>
 		<Cursor />
 	</p>
-</div>
+</main>

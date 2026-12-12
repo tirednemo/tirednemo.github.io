@@ -25,19 +25,17 @@
 	const READY_STEP = SHELL_STEP + command.length;
 	// longer waits before these steps; every other step is one keystroke
 	const pauses: Record<number, number> = {
-		0: 400,
-		[user.length]: 300,
-		[PASSWORD_STEP]: 900,
-		[SHELL_STEP]: 500
+		0: 200,
+		[user.length]: 100,
+		[PASSWORD_STEP]: 350,
+		[SHELL_STEP]: 150
 	};
 	let step = $state(0);
-
-	let leaving = $state(false);
 
 	// advances the boot, then the login, and stops at the prompt
 	$effect(() => {
 		if (step === READY_STEP) return;
-		const delay = booted ? (pauses[step] ?? 90) : (bootLines[count - 1]?.delay ?? 0);
+		const delay = booted ? (pauses[step] ?? 45) : (bootLines[count - 1]?.delay ?? 0);
 		const timer = setTimeout(() => {
 			if (booted) step += 1;
 			else count += 1;
@@ -45,18 +43,11 @@
 		return () => clearTimeout(timer);
 	});
 
-	// short black screen, like a display server starting
-	$effect(() => {
-		if (!leaving) return;
-		const timer = setTimeout(onfinish, 300);
-		return () => clearTimeout(timer);
-	});
-
 	// first press skips the boot, the next skips the typing, the last runs startx
 	function advance() {
 		if (!booted) count = BOOTED;
 		else if (step < READY_STEP) step = READY_STEP;
-		else leaving = true;
+		else onfinish();
 	}
 
 	function onkeydown(event: KeyboardEvent) {
@@ -70,7 +61,7 @@
 
 <svelte:window {onkeydown} {onpointerup} />
 
-<div
+<main
 	class="relative min-h-screen bg-[#0a0a0a] px-4 pt-4 pb-20 font-mono text-[13px] leading-snug text-[#c4c4c4]"
 >
 	<h1 class="font-bold text-theme">BANANA_OS V4.71 — SYSTEM BOOT</h1>
@@ -127,8 +118,4 @@
 		<p>SECURE_LINK: STABLE</p>
 		<p>LOCATION: 77.5° S, 106.0° E</p>
 	</div>
-</div>
-
-{#if leaving}
-	<div class="fixed inset-0 bg-black"></div>
-{/if}
+</main>
