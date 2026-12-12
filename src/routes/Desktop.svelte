@@ -1,29 +1,69 @@
 <script lang="ts">
-	import github from '#lib/images/github.svg';
-	import logo from '#lib/images/svelte-logo.svg';
+	import { onMount } from 'svelte';
+	import { fade } from 'svelte/transition';
+	import DesktopIcon from '#lib/DesktopIcon.svelte';
+	import type { LucideIcon } from '@lucide/svelte';
+	import FolderOpen from '@lucide/svelte/icons/folder-open';
+	import FileText from '@lucide/svelte/icons/file-text';
+	import Rocket from '@lucide/svelte/icons/rocket';
+	import Wrench from '@lucide/svelte/icons/wrench';
+	import Trophy from '@lucide/svelte/icons/trophy';
+	import SquareTerminal from '@lucide/svelte/icons/square-terminal';
+	import ShieldKeyhole from '@lucide/svelte/icons/shield-keyhole';
+	import StuartButton from '#lib/StuartButton.svelte';
+	import Taskbar from '#lib/Taskbar.svelte';
+	import TopBar from '#lib/TopBar.svelte';
+	import { play } from '#lib/sound.svelte.ts';
+
+	const apps: { label: string; icon: LucideIcon; badge?: string }[] = [
+		{ label: 'PROJECTS.DIR', icon: FolderOpen },
+		{ label: 'RESUME.TXT', icon: FileText },
+		{ label: 'ABOUT.EXE', icon: Rocket },
+		{ label: 'ARSENAL.SYS', icon: Wrench },
+		{ label: 'TROPHY.LOG', icon: Trophy },
+		{ label: 'TERMINAL.EXE', icon: SquareTerminal },
+		{ label: 'CLASSIFIED.VAULT', icon: ShieldKeyhole, badge: 'LOCKED' }
+	];
+
+	let { onshutdown }: { onshutdown: () => void } = $props();
+	let shuttingDown = $state(false);
+
+	// wait for the switch-off animation before leaving
+	$effect(() => {
+		if (!shuttingDown) return;
+		const timer = setTimeout(onshutdown, 600);
+		return () => clearTimeout(timer);
+	});
+
+	onMount(() => play('startup'));
 </script>
 
-<div class="min-h-screen bg-bg p-4 font-mono text-[13px]">
-	<header>
-		<div class="corner">
-			<a href="https://svelte.dev/docs/kit">
-				<img src={logo} alt="SvelteKit" />
-			</a>
-		</div>
+<div
+	class={[
+		'flex h-dvh flex-col overflow-hidden bg-desktop',
+		shuttingDown && 'animate-crt-off motion-reduce:animate-none'
+	]}
+	in:fade|global={{ duration: 400 }}
+>
+	<TopBar onpoweroff={() => (shuttingDown = true)} />
 
-		<nav>
-			<svg viewBox="0 0 2 3" aria-hidden="true">
-				<path d="M0,0 L1,2 C1.5,3 1.5,3 2,3 L2,0 Z" />
-			</svg>
-			<svg viewBox="0 0 2 3" aria-hidden="true">
-				<path d="M0,0 L0,3 C0.5,3 0.5,3 1,2 L2,0 Z" />
-			</svg>
-		</nav>
+	<!-- icons wrap into a new column when the screen is short -->
+	<main
+		class="relative flex min-h-0 flex-1 flex-col flex-wrap content-start gap-x-2 gap-y-5 px-5 pt-7.5"
+	>
+		{#each apps as app, i (app.label)}
+			<div
+				class="animate-appear motion-reduce:animate-none"
+				style:animation-delay="{500 + i * 60}ms"
+			>
+				<DesktopIcon {...app} onclick={() => app.badge && play('locked')} />
+			</div>
+		{/each}
 
-		<div class="corner">
-			<a href="https://github.com/sveltejs/kit">
-				<img src={github} alt="GitHub" />
-			</a>
+		<div class="absolute right-5 bottom-5">
+			<StuartButton />
 		</div>
-	</header>
+	</main>
+
+	<Taskbar />
 </div>

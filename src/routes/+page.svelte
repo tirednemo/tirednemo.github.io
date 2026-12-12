@@ -11,7 +11,7 @@
 </svelte:head>
 
 {#if loggedIn}
-	<Desktop />
+	<Desktop onshutdown={() => (loggedIn = false)} />
 {:else}
 	<Boot onfinish={() => (loggedIn = true)} />
 {/if}

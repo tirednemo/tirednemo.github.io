@@ -13,9 +13,35 @@
 	--color-text: #f3f3f3;
 	--color-success: #4ade80;
 	--color-danger: #ff4a4a;
+	--color-desktop: #1c1d1c;
+	--color-line: #333333;
+	--color-muted: #8a8a8a;
+	--color-locked: #c81e1e;
+	--shadow-hard: 4px 4px 0 #0a0a0a;
 
 	--animate-dots: dots 1s steps(12) both;
 	--animate-blink: blink 1s steps(1) infinite;
+	/* hidden until its animation-delay is over, then pops in */
+	--animate-appear: appear 1ms both;
+	/* old monitor switching off: squash to a line, then to nothing */
+	--animate-crt-off: crt-off 450ms ease-in forwards;
+
+	@keyframes crt-off {
+		60% {
+			transform: scaleY(0.005);
+			filter: brightness(4);
+		}
+		100% {
+			transform: scale(0, 0.005);
+			filter: brightness(4);
+		}
+	}
+
+	@keyframes appear {
+		from {
+			opacity: 0;
+		}
+	}
 
 	@keyframes blink {
 		50% {
@@ -35,5 +61,17 @@
 		font-family: var(--font-body);
 		background-color: var(--color-bg);
 		color: var(--color-text);
+		/* the two numbers are the click point inside the image */
+		cursor:
+			url('/cursors/arrow.png') 0 0,
+			auto;
+		min-height: 100dvh;
+	}
+
+	a,
+	button {
+		cursor:
+			url('/cursors/hand.png') 9 0,
+			pointer;
 	}
 }
