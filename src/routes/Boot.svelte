@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Cursor from '#lib/Cursor.svelte';
+	import Prompt from '#lib/Prompt.svelte';
 	import { bootLines } from './boot-lines';
 
 	let { onfinish }: { onfinish: () => void } = $props();
@@ -68,13 +70,6 @@
 
 <svelte:window {onkeydown} {onpointerup} />
 
-{#snippet cursor()}
-	<span
-		class="inline-block h-4 w-2 animate-blink bg-theme align-text-bottom motion-reduce:animate-none"
-		aria-hidden="true"
-	></span>
-{/snippet}
-
 <div
 	class="relative min-h-screen bg-[#0a0a0a] px-4 pt-4 pb-20 font-mono text-[13px] leading-snug text-[#c4c4c4]"
 >
@@ -104,20 +99,20 @@
 
 	{#if booted}
 		<p class="mt-4">
-			banana-os login: {user.slice(0, step)}{#if step < PASSWORD_STEP}{@render cursor()}{/if}
+			banana-os login: {user.slice(0, step)}{#if step < PASSWORD_STEP}<Cursor />{/if}
 		</p>
 
 		{#if step >= PASSWORD_STEP}
 			<p>
-				Password: {#if step === PASSWORD_STEP}{@render cursor()}{/if}
+				Password: {#if step === PASSWORD_STEP}<Cursor />{/if}
 			</p>
 		{/if}
 
 		{#if step >= SHELL_STEP}
 			<p>Last login: Thu Dec 10 03:14 from 127.0.0.1</p>
 			<p>
-				<span class="text-theme">[{user}@banana-os ~]$</span>
-				{command.slice(0, step - SHELL_STEP)}{@render cursor()}
+				<Prompt {user} />
+				{command.slice(0, step - SHELL_STEP)}<Cursor />
 			</p>
 		{/if}
 
