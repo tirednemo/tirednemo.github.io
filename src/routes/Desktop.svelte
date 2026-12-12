@@ -1,28 +1,47 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { fade } from 'svelte/transition';
+	import Resume from '#lib/apps/Resume.svelte';
 	import DesktopIcon from '#lib/DesktopIcon.svelte';
-	import type { LucideIcon } from '@lucide/svelte';
-	import FolderOpen from '@lucide/svelte/icons/folder-open';
-	import FileText from '@lucide/svelte/icons/file-text';
-	import Rocket from '@lucide/svelte/icons/rocket';
-	import Wrench from '@lucide/svelte/icons/wrench';
-	import Trophy from '@lucide/svelte/icons/trophy';
-	import SquareTerminal from '@lucide/svelte/icons/square-terminal';
-	import ShieldKeyhole from '@lucide/svelte/icons/shield-keyhole';
 	import StuartButton from '#lib/StuartButton.svelte';
 	import Taskbar from '#lib/Taskbar.svelte';
 	import TopBar from '#lib/TopBar.svelte';
+	import Window from '#lib/Window.svelte';
 	import { play } from '#lib/sound.svelte.ts';
+	import type { LucideIcon } from '@lucide/svelte';
+	import FileText from '@lucide/svelte/icons/file-text';
+	import FolderOpen from '@lucide/svelte/icons/folder-open';
+	import Rocket from '@lucide/svelte/icons/rocket';
+	import ShieldKeyhole from '@lucide/svelte/icons/shield-keyhole';
+	import SquareTerminal from '@lucide/svelte/icons/square-terminal';
+	import Trophy from '@lucide/svelte/icons/trophy';
+	import Wrench from '@lucide/svelte/icons/wrench';
+	import { onMount, type Component } from 'svelte';
+	import { fade } from 'svelte/transition';
 
-	const apps: { label: string; icon: LucideIcon; badge?: string }[] = [
+	type App = {
+		label: string;
+		icon: LucideIcon;
+		badge?: string;
+		/** shown in a window when the icon is clicked */
+		content?: Component;
+		/** title bar text, if it differs from the label */
+		windowTitle?: string;
+		/** for icons that do something else */
+		onclick?: () => void;
+	};
+
+	const apps: App[] = [
 		{ label: 'PROJECTS.DIR', icon: FolderOpen },
-		{ label: 'RESUME.TXT', icon: FileText },
+		{ label: 'RESUME.TXT', icon: FileText, content: Resume, windowTitle: 'RESUME.TXT — NOTEPAD++' },
 		{ label: 'ABOUT.EXE', icon: Rocket },
 		{ label: 'ARSENAL.SYS', icon: Wrench },
 		{ label: 'TROPHY.LOG', icon: Trophy },
 		{ label: 'TERMINAL.EXE', icon: SquareTerminal },
-		{ label: 'CLASSIFIED.VAULT', icon: ShieldKeyhole, badge: 'LOCKED' }
+		{
+			label: 'CLASSIFIED.VAULT',
+			icon: ShieldKeyhole,
+			badge: 'LOCKED',
+			onclick: () => play('locked')
+		}
 	];
 
 	let { onshutdown }: { onshutdown: () => void } = $props();
@@ -36,6 +55,13 @@
 	});
 
 	onMount(() => play('startup'));
+
+	let openApp = $state<App | null>(null);
+
+	function launch(app: App) {
+		if (app.content) openApp = app;
+		else app.onclick?.();
+	}
 </script>
 
 <div
@@ -56,13 +82,28 @@
 				class="animate-appear motion-reduce:animate-none"
 				style:animation-delay="{500 + i * 60}ms"
 			>
-				<DesktopIcon {...app} onclick={() => app.badge && play('locked')} />
+				<DesktopIcon
+					label={app.label}
+					icon={app.icon}
+					badge={app.badge}
+					onclick={() => launch(app)}
+				/>
 			</div>
 		{/each}
 
 		<div class="absolute right-5 bottom-5">
 			<StuartButton />
 		</div>
+
+		{#if openApp?.content}
+			<Window
+				title={openApp.windowTitle ?? openApp.label}
+				icon={openApp.icon}
+				onclose={() => (openApp = null)}
+			>
+				<openApp.content />
+			</Window>
+		{/if}
 	</main>
 
 	<Taskbar />

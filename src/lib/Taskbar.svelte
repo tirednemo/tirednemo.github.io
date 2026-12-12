@@ -26,7 +26,7 @@
 
 	<div class="flex h-full items-center gap-3.5 border-l border-line pr-2.5 pl-4 text-muted">
 		<SocialLinks />
-		<div class="hidden flex-col items-end text-[9px] leading-[13px] tracking-[1px] sm:flex">
+		<div class="hidden flex-col items-end text-[9px] leading-3.25 tracking-[1px] sm:flex">
 			<span class="font-bold text-success">STATUS: AUTHORIZED</span>
 			<span>USER: TASNIM</span>
 		</div>
