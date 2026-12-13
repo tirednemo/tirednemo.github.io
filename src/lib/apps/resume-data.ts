@@ -40,4 +40,7 @@ export const skills = [
 	['Security', 'OAuth 2.0, SSO, 2FA, RBAC']
 ];
 
-export const awards = ['8× Spot Award, Grameenphone'];
+export const awards = [
+	'Best Paper Award, SCI-2026 (International Conference on Smart Computing and Informatics)',
+	'8× Spot Award, Grameenphone'
+];

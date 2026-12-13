@@ -2,6 +2,7 @@
 	import About from '#lib/apps/About.svelte';
 	import Arsenal from '#lib/apps/Arsenal.svelte';
 	import Resume from '#lib/apps/Resume.svelte';
+	import Trophy from '#lib/apps/Trophy.svelte';
 	import DesktopIcon from '#lib/DesktopIcon.svelte';
 	import StuartButton from '#lib/StuartButton.svelte';
 	import Taskbar from '#lib/Taskbar.svelte';
@@ -14,7 +15,7 @@
 	import Rocket from '@lucide/svelte/icons/rocket';
 	import ShieldKeyhole from '@lucide/svelte/icons/shield-keyhole';
 	import SquareTerminal from '@lucide/svelte/icons/square-terminal';
-	import Trophy from '@lucide/svelte/icons/trophy';
+	import TrophyIcon from '@lucide/svelte/icons/trophy';
 	import Wrench from '@lucide/svelte/icons/wrench';
 	import { onMount, type Component } from 'svelte';
 	import { fade } from 'svelte/transition';
@@ -46,7 +47,12 @@
 			content: Arsenal,
 			subtitle: 'TECHNICAL_SKILLS'
 		},
-		{ label: 'TROPHY.LOG', icon: Trophy },
+		{
+			label: 'TROPHY.LOG',
+			icon: TrophyIcon,
+			content: Trophy,
+			subtitle: 'AWARDS'
+		},
 		{ label: 'TERMINAL.EXE', icon: SquareTerminal },
 		{
 			label: 'CLASSIFIED.VAULT',
