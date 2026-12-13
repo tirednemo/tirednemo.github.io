@@ -1,5 +1,6 @@
 <script lang="ts">
 	import About from '#lib/apps/About.svelte';
+	import Arsenal from '#lib/apps/Arsenal.svelte';
 	import Resume from '#lib/apps/Resume.svelte';
 	import DesktopIcon from '#lib/DesktopIcon.svelte';
 	import StuartButton from '#lib/StuartButton.svelte';
@@ -24,22 +25,27 @@
 		badge?: string;
 		/** shown in a window when the icon is clicked */
 		content?: Component;
-		/** title bar text, if it differs from the label */
-		windowTitle?: string;
+		/** shown after the label in the title bar */
+		subtitle?: string;
 		/** for icons that do something else */
 		onclick?: () => void;
 	};
 
 	const apps: App[] = [
 		{ label: 'PROJECTS.DIR', icon: FolderOpen },
-		{ label: 'RESUME.TXT', icon: FileText, content: Resume, windowTitle: 'RESUME.TXT — NOTEPAD++' },
+		{ label: 'RESUME.TXT', icon: FileText, content: Resume, subtitle: 'NOTEPAD++' },
 		{
 			label: 'ABOUT.EXE',
 			icon: Rocket,
 			content: About,
-			windowTitle: 'ABOUT.EXE — PROFILE_VIEWER'
+			subtitle: 'PROFILE_VIEWER'
 		},
-		{ label: 'ARSENAL.SYS', icon: Wrench },
+		{
+			label: 'ARSENAL.SYS',
+			icon: Wrench,
+			content: Arsenal,
+			subtitle: 'TECHNICAL_SKILLS'
+		},
 		{ label: 'TROPHY.LOG', icon: Trophy },
 		{ label: 'TERMINAL.EXE', icon: SquareTerminal },
 		{
@@ -103,7 +109,7 @@
 
 		{#if openApp?.content}
 			<Window
-				title={openApp.windowTitle ?? openApp.label}
+				title={[openApp.label, openApp.subtitle].filter(Boolean).join(' — ')}
 				icon={openApp.icon}
 				onclose={() => (openApp = null)}
 			>
