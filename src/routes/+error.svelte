@@ -18,9 +18,7 @@
 	<title>{page.status} | Banana OS</title>
 </svelte:head>
 
-<main
-	class="min-h-screen bg-[#0a0a0a] px-4 pt-4 pb-20 font-mono text-[13px] leading-snug text-[#c4c4c4]"
->
+<main class="terminal-screen">
 	<p><Prompt /> cd {page.url.pathname}</p>
 
 	{#if page.status === 404}

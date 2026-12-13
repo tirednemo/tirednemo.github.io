@@ -49,7 +49,7 @@
 	bind:this={section}
 	style:transform={maximized ? undefined : `translate(${x}px, ${y}px)`}
 	class={[
-		'absolute flex flex-col border-2 border-bg bg-surface shadow-[12px_12px_0_#080808]',
+		'absolute flex flex-col border-2 border-bg bg-surface shadow-window',
 		maximized
 			? 'inset-0'
 			: 'top-6 right-3 bottom-6 left-3 sm:top-10 sm:right-auto sm:bottom-auto sm:left-48 sm:h-159 sm:max-h-[calc(100%-4rem)] sm:w-194.5 sm:max-w-[calc(100%-13.5rem)]'

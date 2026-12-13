@@ -61,9 +61,7 @@
 
 <svelte:window {onkeydown} {onpointerup} />
 
-<main
-	class="relative min-h-screen bg-[#0a0a0a] px-4 pt-4 pb-20 font-mono text-[13px] leading-snug text-[#c4c4c4]"
->
+<main class="relative terminal-screen">
 	<h1 class="font-bold text-theme">BANANA_OS V4.71 — SYSTEM BOOT</h1>
 	<p class="text-theme">KERNEL: 5.10.0-TAS</p>
 

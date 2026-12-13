@@ -31,10 +31,10 @@
 	{/each}
 </div>
 
-<div class="min-h-0 flex-1 overflow-y-auto bg-bg font-mono">
+<div class="@container window-body bg-bg font-mono">
 	<div class="flex min-h-full">
 		<div
-			class="relative hidden w-13.5 flex-none overflow-hidden bg-[#1a1a1a] sm:block"
+			class="relative hidden w-13.5 flex-none overflow-hidden bg-[#1a1a1a] @lg:block"
 			aria-hidden="true"
 		>
 			<div class="absolute top-4.5 right-3 text-right text-xs leading-4 text-[#4f4f4f]">
@@ -44,7 +44,7 @@
 			</div>
 		</div>
 
-		<article class="min-w-0 flex-1 p-6 text-[12.5px] text-[#b0b0b0]">
+		<article class="min-w-0 flex-1 p-6 text-[12.5px] text-soft">
 			<h3 class="text-xl font-bold tracking-[0.5px] text-white"># UMME TASNIM HASAN</h3>
 			<p class="mt-3 text-sm font-bold tracking-[2px] text-theme">&gt;&gt; FULL STACK ENGINEER</p>
 			<p class="mt-4 leading-relaxed">{profile}</p>

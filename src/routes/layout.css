@@ -16,8 +16,13 @@
 	--color-desktop: #1c1d1c;
 	--color-line: #333333;
 	--color-muted: #8a8a8a;
+	/* long body text, softer than --color-text */
+	--color-soft: #c4c4c4;
+	/* the boot and error screens, darker than the desktop */
+	--color-screen: #0a0a0a;
 	--color-locked: #c81e1e;
-	--shadow-hard: 4px 4px 0 #0a0a0a;
+	--shadow-hard: 4px 4px 0 var(--color-screen);
+	--shadow-window: 12px 12px 0 #080808;
 
 	--animate-dots: dots 1s steps(12) both;
 	--animate-blink: blink 1s steps(1) infinite;
@@ -74,4 +79,19 @@
 			url('/cursors/hand.png') 9 0,
 			pointer;
 	}
+}
+
+/* full-page terminal, for boot and errors */
+@utility terminal-screen {
+	@apply min-h-screen bg-screen px-4 pt-4 pb-20 font-mono text-[13px] leading-snug text-soft;
+}
+
+/* a tool or skill tag */
+@utility chip {
+	@apply border border-line bg-[#2b2b2b] px-3 py-1.5 text-xs;
+}
+
+/* the part of a window that scrolls, above any pinned bar */
+@utility window-body {
+	@apply min-h-0 flex-1 overflow-y-auto;
 }

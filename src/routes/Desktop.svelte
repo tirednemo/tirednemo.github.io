@@ -1,4 +1,5 @@
 <script lang="ts">
+	import About from '#lib/apps/About.svelte';
 	import Resume from '#lib/apps/Resume.svelte';
 	import DesktopIcon from '#lib/DesktopIcon.svelte';
 	import StuartButton from '#lib/StuartButton.svelte';
@@ -32,7 +33,12 @@
 	const apps: App[] = [
 		{ label: 'PROJECTS.DIR', icon: FolderOpen },
 		{ label: 'RESUME.TXT', icon: FileText, content: Resume, windowTitle: 'RESUME.TXT — NOTEPAD++' },
-		{ label: 'ABOUT.EXE', icon: Rocket },
+		{
+			label: 'ABOUT.EXE',
+			icon: Rocket,
+			content: About,
+			windowTitle: 'ABOUT.EXE — PROFILE_VIEWER'
+		},
 		{ label: 'ARSENAL.SYS', icon: Wrench },
 		{ label: 'TROPHY.LOG', icon: Trophy },
 		{ label: 'TERMINAL.EXE', icon: SquareTerminal },
