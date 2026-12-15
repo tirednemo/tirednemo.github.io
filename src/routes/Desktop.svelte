@@ -7,12 +7,15 @@
 	import Resume from '#lib/apps/Resume.svelte';
 	import Terminal from '#lib/apps/Terminal.svelte';
 	import Trophy from '#lib/apps/Trophy.svelte';
+	import VaultMonitor from '#lib/apps/VaultMonitor.svelte';
 	import DesktopIcon from '#lib/DesktopIcon.svelte';
-	import StuartButton from '#lib/StuartButton.svelte';
+	import Peel from '#lib/Peel.svelte';
 	import Taskbar from '#lib/Taskbar.svelte';
 	import TopBar from '#lib/TopBar.svelte';
+	import Vault from '#lib/Vault.svelte';
 	import Window from '#lib/Window.svelte';
 	import { play } from '#lib/sound.svelte.ts';
+	import { resetVault, vault } from '#lib/vault.svelte.ts';
 	import type { LucideIcon } from '@lucide/svelte';
 	import FileText from '@lucide/svelte/icons/file-text';
 	import FolderOpen from '@lucide/svelte/icons/folder-open';
@@ -62,7 +65,7 @@
 			label: 'CLASSIFIED.VAULT',
 			icon: ShieldKeyhole,
 			badge: 'LOCKED',
-			onclick: () => play('locked')
+			onclick: openVault
 		}
 	];
 
@@ -79,10 +82,27 @@
 	onMount(() => play('startup'));
 
 	let openApp = $state<App | null>(null);
+	/** the vault's password card */
+	let gate = $state(false);
+	resetVault();
+
+	const monitor: App = {
+		label: 'CLASSIFIED.VAULT',
+		icon: ShieldKeyhole,
+		content: VaultMonitor,
+		subtitle: 'SECURITY_MONITOR'
+	};
+
+	function openVault() {
+		if (vault.unlocked) openApp = monitor;
+		else gate = true;
+		viewing.set(null);
+	}
 
 	function launch(app: App) {
 		if (app.content) {
 			openApp = app;
+			gate = false;
 			viewing.set(null);
 		} else app.onclick?.();
 	}
@@ -109,14 +129,20 @@
 				<DesktopIcon
 					label={app.label}
 					icon={app.icon}
-					badge={app.badge}
+					badge={app.onclick === openVault && vault.unlocked ? undefined : app.badge}
 					onclick={() => launch(app)}
 				/>
 			</div>
 		{/each}
 
-		<div class="absolute right-5 bottom-5">
-			<StuartButton />
+		<!-- above the windows, which come later in the page -->
+		<div class="absolute right-5 bottom-5 z-20">
+			<Peel
+				onlaunch={(label) => {
+					const app = apps.find((candidate) => candidate.label === label);
+					if (app) launch(app);
+				}}
+			/>
 		</div>
 
 		{#if openApp?.content}
@@ -142,6 +168,16 @@
 				{/key}
 			</Window>
 		{/if}
+
+		<Vault
+			open={gate}
+			onclose={() => (gate = false)}
+			onunlock={() => {
+				gate = false;
+				openApp = monitor;
+			}}
+			onlockout={() => (shuttingDown = true)}
+		/>
 	</main>
 
 	<Taskbar />

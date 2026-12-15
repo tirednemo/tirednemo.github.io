@@ -101,3 +101,8 @@
 @utility award-badge {
 	@apply bg-[#0a5ca8] px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-[1.5px] text-white;
 }
+
+/* the CCTV look: faint scanlines over a feed */
+@utility scanlines {
+	background-image: repeating-linear-gradient(0deg, transparent 0 2px, rgb(0 0 0 / 0.35) 2px 3px);
+}

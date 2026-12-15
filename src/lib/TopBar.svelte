@@ -5,13 +5,26 @@
 	import Volume from '@lucide/svelte/icons/volume-2';
 	import VolumeOff from '@lucide/svelte/icons/volume-x';
 	import { sound, toggleMute } from '#lib/sound.svelte.ts';
+	import { countdown, vault } from '#lib/vault.svelte.ts';
 </script>
 
 <header
-	class="flex h-8.5 animate-appear items-center justify-between border-b border-line bg-surface px-4.5 [animation-delay:350ms] motion-reduce:animate-none"
+	class={[
+		'relative flex h-8.5 animate-appear items-center justify-between border-b px-4.5 [animation-delay:350ms] motion-reduce:animate-none',
+		vault.deadline ? 'border-danger bg-danger' : 'border-line bg-surface'
+	]}
 >
 	<span class="text-[13px] font-bold tracking-tight text-white">BANANA_OS v4.71</span>
-	<div class="flex gap-3.5 text-muted">
+	{#if vault.deadline}
+		<p class="absolute inset-x-0 text-center font-mono text-xs font-extrabold text-white">
+			<span role="alert" class="hidden md:inline">
+				UNAUTHORIZED ACCESS DETECTED — LOCKDOWN INITIATED &nbsp;
+			</span>
+			<!-- outside the alert, so it is not announced every second -->
+			<span class="text-base">{countdown()}</span>
+		</p>
+	{/if}
+	<div class={['relative flex gap-3.5', vault.deadline ? 'text-white' : 'text-muted']}>
 		<button
 			type="button"
 			class="hover:text-theme"

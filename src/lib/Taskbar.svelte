@@ -1,6 +1,9 @@
 <script lang="ts">
 	import Grip from '@lucide/svelte/icons/grip';
 	import SocialLinks from '#lib/SocialLinks.svelte';
+	import { trust } from '#lib/vault.svelte.ts';
+
+	const tones = { AUTHORIZED: 'text-success', COMPROMISED: 'text-danger' };
 
 	let now = $state(new Date());
 
@@ -27,7 +30,7 @@
 	<div class="flex h-full items-center gap-3.5 border-l border-line pr-2.5 pl-4 text-muted">
 		<SocialLinks />
 		<div class="hidden flex-col items-end text-[9px] leading-3.25 tracking-[1px] sm:flex">
-			<span class="font-bold text-success">STATUS: AUTHORIZED</span>
+			<span class={['font-bold', tones[trust()]]}>STATUS: {trust()}</span>
 			<span>USER: TASNIM</span>
 		</div>
 		<span class="text-base font-bold text-theme">{now.toLocaleTimeString('en-GB')}</span>

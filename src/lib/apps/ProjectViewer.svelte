@@ -85,5 +85,5 @@
 </article>
 
 <div class="flex h-8 flex-none items-center bg-panel px-4 font-mono text-[9px] text-muted">
-	<span class="truncate">PATH: C:\USERS\STUART\APPS\{project.file}.EXE</span>
+	<span class="truncate">PATH: C:\USERS\PEEL\APPS\{project.file}.EXE</span>
 </div>
