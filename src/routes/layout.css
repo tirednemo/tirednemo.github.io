@@ -20,7 +20,7 @@
 	--color-muted: #8a8a8a;
 	/* long body text, softer than --color-text */
 	--color-soft: #c4c4c4;
-	/* the boot and error screens, darker than the desktop */
+	/* the boot, error and terminal screens, darker than the desktop */
 	--color-screen: #0a0a0a;
 	--color-locked: #c81e1e;
 	--shadow-hard: 4px 4px 0 var(--color-screen);

@@ -5,6 +5,7 @@
 	import Projects from '#lib/apps/Projects.svelte';
 	import ProjectViewer from '#lib/apps/ProjectViewer.svelte';
 	import Resume from '#lib/apps/Resume.svelte';
+	import Terminal from '#lib/apps/Terminal.svelte';
 	import Trophy from '#lib/apps/Trophy.svelte';
 	import DesktopIcon from '#lib/DesktopIcon.svelte';
 	import StuartButton from '#lib/StuartButton.svelte';
@@ -56,7 +57,7 @@
 			content: Trophy,
 			subtitle: 'AWARDS'
 		},
-		{ label: 'TERMINAL.EXE', icon: SquareTerminal },
+		{ label: 'TERMINAL.EXE', icon: SquareTerminal, content: Terminal },
 		{
 			label: 'CLASSIFIED.VAULT',
 			icon: ShieldKeyhole,
