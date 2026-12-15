@@ -15,6 +15,8 @@
 	--color-danger: #ff4a4a;
 	--color-desktop: #1c1d1c;
 	--color-line: #333333;
+	/* cards and status bars inside a window */
+	--color-panel: #1c1c1c;
 	--color-muted: #8a8a8a;
 	/* long body text, softer than --color-text */
 	--color-soft: #c4c4c4;
@@ -94,4 +96,8 @@
 /* the part of a window that scrolls, above any pinned bar */
 @utility window-body {
 	@apply min-h-0 flex-1 overflow-y-auto;
+}
+
+@utility award-badge {
+	@apply bg-[#0a5ca8] px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-[1.5px] text-white;
 }

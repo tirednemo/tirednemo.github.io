@@ -1,3 +1,13 @@
+<script module lang="ts">
+	// where each kind of window starts out
+	const placements = {
+		main: 'top-6 right-3 bottom-6 left-3 sm:top-10 sm:right-auto sm:bottom-auto sm:left-48 sm:h-159 sm:max-h-[calc(100%-4rem)] sm:w-194.5 sm:max-w-[calc(100%-13.5rem)]',
+		// opens over the main one, offset down and to the right
+		viewer:
+			'top-10 right-3 bottom-3 left-3 sm:top-24 sm:right-auto sm:bottom-auto sm:left-48 sm:h-130 sm:max-h-[calc(100%-7rem)] sm:w-158 sm:max-w-[calc(100%-13.5rem)] lg:left-90 lg:max-w-[calc(100%-24rem)]'
+	};
+</script>
+
 <script lang="ts">
 	import type { LucideIcon } from '@lucide/svelte';
 	import Square from '@lucide/svelte/icons/square';
@@ -8,8 +18,15 @@
 		title,
 		icon: Icon,
 		onclose,
-		children
-	}: { title: string; icon: LucideIcon; onclose: () => void; children: Snippet } = $props();
+		children,
+		placement = 'main'
+	}: {
+		title: string;
+		icon: LucideIcon;
+		onclose: () => void;
+		children: Snippet;
+		placement?: keyof typeof placements;
+	} = $props();
 
 	let section: HTMLElement;
 	let maximized = $state(false);
@@ -50,9 +67,7 @@
 	style:transform={maximized ? undefined : `translate(${x}px, ${y}px)`}
 	class={[
 		'absolute flex flex-col border-2 border-bg bg-surface shadow-window',
-		maximized
-			? 'inset-0'
-			: 'top-6 right-3 bottom-6 left-3 sm:top-10 sm:right-auto sm:bottom-auto sm:left-48 sm:h-159 sm:max-h-[calc(100%-4rem)] sm:w-194.5 sm:max-w-[calc(100%-13.5rem)]'
+		maximized ? 'inset-0' : placements[placement]
 	]}
 	aria-label={title}
 >

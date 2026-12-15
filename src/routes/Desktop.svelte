@@ -1,6 +1,9 @@
 <script lang="ts">
 	import About from '#lib/apps/About.svelte';
 	import Arsenal from '#lib/apps/Arsenal.svelte';
+	import { viewing } from '#lib/apps/projects-data.ts';
+	import Projects from '#lib/apps/Projects.svelte';
+	import ProjectViewer from '#lib/apps/ProjectViewer.svelte';
 	import Resume from '#lib/apps/Resume.svelte';
 	import Trophy from '#lib/apps/Trophy.svelte';
 	import DesktopIcon from '#lib/DesktopIcon.svelte';
@@ -33,7 +36,7 @@
 	};
 
 	const apps: App[] = [
-		{ label: 'PROJECTS.DIR', icon: FolderOpen },
+		{ label: 'PROJECTS.DIR', icon: FolderOpen, content: Projects },
 		{ label: 'RESUME.TXT', icon: FileText, content: Resume, subtitle: 'NOTEPAD++' },
 		{
 			label: 'ABOUT.EXE',
@@ -77,8 +80,10 @@
 	let openApp = $state<App | null>(null);
 
 	function launch(app: App) {
-		if (app.content) openApp = app;
-		else app.onclick?.();
+		if (app.content) {
+			openApp = app;
+			viewing.set(null);
+		} else app.onclick?.();
 	}
 </script>
 
@@ -120,6 +125,20 @@
 				onclose={() => (openApp = null)}
 			>
 				<openApp.content />
+			</Window>
+		{/if}
+
+		<!-- the viewer belongs to the projects folder and goes when it does -->
+		{#if openApp?.content === Projects && $viewing}
+			<Window
+				title="{$viewing.file}.APP — PROJECT_VIEWER"
+				icon={Rocket}
+				placement="viewer"
+				onclose={() => viewing.set(null)}
+			>
+				{#key $viewing}
+					<ProjectViewer project={$viewing} />
+				{/key}
 			</Window>
 		{/if}
 	</main>
