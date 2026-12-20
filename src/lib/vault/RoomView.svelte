@@ -6,7 +6,7 @@
 	import PanelRight from '@lucide/svelte/icons/panel-right';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { Canvas } from '@threlte/core';
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { NoToneMapping, PCFShadowMap } from 'three';
 	import Static from '#lib/Static.svelte';
@@ -15,8 +15,11 @@
 	import RoomScene from './RoomScene.svelte';
 	import type { Item, Mark, Room, View } from './scenes.js';
 
-	const index = 0;
-	let room = $state.raw<Room>();
+	let { index: first = 0 }: { index?: number } = $props();
+
+	let index = $state(untrack(() => first));
+	let rooms = $state.raw<Room[]>([]);
+	const room = $derived(rooms[index]);
 	let loaded = $state(false);
 	let failed = $state(false);
 	let active = $state.raw<Item | null>(null);
@@ -141,13 +144,23 @@
 		Object.assign(view, start);
 	}
 
+	function select(i: number) {
+		index = i;
+		marks = room.items.map(() => ({ x: 0, y: 0, show: false }));
+		active = null;
+		ready = false;
+		inside = false;
+		reset();
+		surface.focus({ preventScroll: true });
+	}
+
 	onMount(() => {
 		// three.js and the models only load once the vault is opened
 		void (async () => {
 			try {
 				const { buildRooms } = await import('./scenes.js');
 				const built = buildRooms();
-				room = built.rooms[index];
+				rooms = built.rooms;
 				marks = room.items.map(() => ({ x: 0, y: 0, show: false }));
 				loaded = true;
 				await tick();
@@ -342,7 +355,13 @@
 				aria-label="Cameras"
 			>
 				{#each cams as cam, i (cam.name)}
-					<FeedTile {cam} index={i} compact current={i === 0} />
+					<FeedTile
+						{cam}
+						index={i}
+						compact
+						current={i === index}
+						onclick={cam.image ? () => select(i) : undefined}
+					/>
 				{/each}
 			</aside>
 		{/if}

@@ -43,9 +43,10 @@
 
 	// walls nearest the diorama's camera are hidden outside, and all of them are up once inside
 	function walls(show: boolean) {
-		const { walls, hide = [], hideObjs = [] } = room;
+		const { walls, hide = [], hideObjs = [], outsideObjs = [] } = room;
 		for (const [name, wall] of Object.entries(walls)) wall.visible = show || !hide.includes(name);
 		for (const object of hideObjs) object.visible = show;
+		for (const object of outsideObjs) object.visible = !show;
 	}
 	$effect(() => {
 		void room.walls;
@@ -68,6 +69,8 @@
 		const aspect = width / height;
 		const step = Math.min(delta, 0.1);
 		const ease = 1 - Math.exp(-step * (reduce ? 30 : 5));
+
+		if (!reduce) room.animate?.((performance.now() - start) / 1000, delta);
 
 		// glide between the two views; the inside walls go up only once the camera is through them
 		const was = blend;

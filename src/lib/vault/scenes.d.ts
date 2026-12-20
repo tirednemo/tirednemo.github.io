@@ -10,9 +10,13 @@ export type Item = {
 };
 
 export type Room = {
+	/** per-frame motion, in seconds */
+	animate?: (time: number, delta: number) => void;
 	/** walls to hide from this camera, by name */
 	hide?: string[];
 	hideObjs?: THREE.Object3D[];
+	/** things shown only from outside, such as a flat stand-in for a view */
+	outsideObjs?: THREE.Object3D[];
 	eye?: THREE.Vector3;
 	items: Item[];
 	scene: THREE.Scene;
