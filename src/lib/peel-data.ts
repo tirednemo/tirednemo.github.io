@@ -32,6 +32,16 @@ export const vaultLines = {
 		"What's wrong, Boss? Typo twice? Forgot the password? Wait... you are the Boss, right?",
 	lockdown:
 		"Impostor! Locking down the system NOW! ...Actually, go on, try to beat it. You don't even know the password is in a hidden file!",
+	taunts: [
+		'Heh... Are you even trying?',
+		'Wow. Bold of you to keep guessing.',
+		'Is that your final answer? Because it is wrong. Again.',
+		'My grandmother types better passwords, and she is a toaster.',
+		'Keep going. The countdown is enjoying this.',
+		'Ooh, so close! Just kidding. Not even close.',
+		'Impostor, I have seen houseplants guess better.',
+		'Tick tock, impostor. Tick. Tock.'
+	],
 	hint: 'I must say, this is clever. No one will know to ls -a in the terminal.',
 	welcomeBack:
 		'Oh, Boss! You remembered the password? I never doubted you. Rough day? Oh, you were testing if I guard properly!'

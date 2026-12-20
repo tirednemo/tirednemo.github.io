@@ -9,6 +9,7 @@
 	import Trophy from '#lib/apps/Trophy.svelte';
 	import VaultMonitor from '#lib/apps/VaultMonitor.svelte';
 	import DesktopIcon from '#lib/DesktopIcon.svelte';
+	import { layout } from '#lib/layout.svelte.ts';
 	import Peel from '#lib/Peel.svelte';
 	import Taskbar from '#lib/Taskbar.svelte';
 	import TopBar from '#lib/TopBar.svelte';
@@ -19,10 +20,10 @@
 	import type { LucideIcon } from '@lucide/svelte';
 	import FileText from '@lucide/svelte/icons/file-text';
 	import FolderOpen from '@lucide/svelte/icons/folder-open';
-	import Rocket from '@lucide/svelte/icons/rocket';
 	import ShieldKeyhole from '@lucide/svelte/icons/shield-keyhole';
 	import SquareTerminal from '@lucide/svelte/icons/square-terminal';
 	import TrophyIcon from '@lucide/svelte/icons/trophy';
+	import User from '@lucide/svelte/icons/user';
 	import Wrench from '@lucide/svelte/icons/wrench';
 	import { onMount, type Component } from 'svelte';
 	import { fade } from 'svelte/transition';
@@ -31,6 +32,7 @@
 		label: string;
 		icon: LucideIcon;
 		badge?: string;
+		dir?: boolean;
 		/** shown in a window when the icon is clicked */
 		content?: Component;
 		/** shown after the label in the title bar */
@@ -40,11 +42,11 @@
 	};
 
 	const apps: App[] = [
-		{ label: 'PROJECTS.DIR', icon: FolderOpen, content: Projects },
+		{ label: 'PROJECTS.DIR', icon: FolderOpen, dir: true, content: Projects },
 		{ label: 'RESUME.TXT', icon: FileText, content: Resume, subtitle: 'NOTEPAD++' },
 		{
 			label: 'ABOUT.EXE',
-			icon: Rocket,
+			icon: User,
 			content: About,
 			subtitle: 'PROFILE_VIEWER'
 		},
@@ -129,6 +131,7 @@
 				<DesktopIcon
 					label={app.label}
 					icon={app.icon}
+					dir={app.dir}
 					badge={app.onclick === openVault && vault.unlocked ? undefined : app.badge}
 					onclick={() => launch(app)}
 				/>
@@ -136,7 +139,8 @@
 		{/each}
 
 		<!-- above the windows, which come later in the page -->
-		<div class="absolute right-5 bottom-5 z-20">
+		<!-- hidden, not removed, while a window is maximized, so the chat is kept -->
+		<div class={['absolute right-5 bottom-5 z-20', layout.maximized > 0 && 'hidden']}>
 			<Peel
 				onlaunch={(label) => {
 					const app = apps.find((candidate) => candidate.label === label);
@@ -159,7 +163,7 @@
 		{#if openApp?.content === Projects && $viewing}
 			<Window
 				title="{$viewing.file}.APP — PROJECT_VIEWER"
-				icon={Rocket}
+				icon={User}
 				placement="viewer"
 				onclose={() => viewing.set(null)}
 			>

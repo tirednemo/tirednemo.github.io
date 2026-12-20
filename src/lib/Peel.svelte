@@ -94,7 +94,10 @@
 		aria-label="Chat with Peel"
 		tabindex="-1"
 		onkeydown={(e) => e.key === 'Escape' && close()}
-		class="absolute right-0 bottom-17 flex h-125 max-h-[calc(100dvh-11rem)] w-88 max-w-[calc(100vw-2.5rem)] flex-col border-2 border-bg bg-panel font-mono text-xs leading-4.5 shadow-window"
+		class={[
+			'absolute flex h-125 max-h-[calc(100dvh-11rem)] w-88 max-w-[calc(100vw-2.5rem)] flex-col border-2 border-bg bg-panel font-mono text-xs leading-4.5 shadow-window',
+			'right-0 bottom-17'
+		]}
 	>
 		<header class="flex h-9.5 flex-none items-center justify-between bg-surface pr-2.5 pl-3.5">
 			<h2 class="flex items-center gap-2.5 font-bold text-theme">
@@ -169,7 +172,8 @@
 	{#if popup && !open}
 		<div
 			class={[
-				'absolute right-0 bottom-17 flex w-72 max-w-[calc(100vw-2.5rem)] items-start gap-2 border-2 bg-surface p-3 font-mono text-xs leading-4.5 shadow-hard',
+				'absolute flex w-72 max-w-[calc(100vw-2.5rem)] items-start gap-2 border-2 bg-surface p-3 font-mono text-xs leading-4.5 shadow-hard',
+				'right-0 bottom-17',
 				vault.deadline ? 'border-danger' : 'border-theme'
 			]}
 		>
@@ -188,7 +192,10 @@
 	bind:this={button}
 	type="button"
 	onclick={toggle}
-	class="flex size-13.5 animate-appear items-center justify-center bg-theme text-bg shadow-hard [animation-delay:950ms] motion-reduce:animate-none"
+	class={[
+		'flex animate-appear items-center justify-center bg-theme text-bg shadow-hard [animation-delay:950ms] motion-reduce:animate-none',
+		'size-13.5'
+	]}
 	aria-label={open ? 'Close chat with Peel' : 'Chat with Peel'}
 	aria-expanded={open}
 	title="Peel"

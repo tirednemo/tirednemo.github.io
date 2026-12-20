@@ -31,6 +31,17 @@ export function say(text: string) {
 	vault.said = { text };
 }
 
+let lastTaunt = -1;
+
+function taunt() {
+	const { taunts } = vaultLines;
+	let i;
+	do i = Math.floor(Math.random() * taunts.length);
+	while (i === lastTaunt);
+	lastTaunt = i;
+	return taunts[i];
+}
+
 export function attempt(guess: string) {
 	if (guess === password) {
 		if (vault.wrong >= 2) say(vaultLines.welcomeBack);
@@ -39,8 +50,10 @@ export function attempt(guess: string) {
 		return true;
 	}
 	play('locked');
-	// the third wrong one starts the lockdown, later ones change nothing
-	if (vault.deadline) return false;
+	if (vault.deadline) {
+		say(taunt());
+		return false;
+	}
 	vault.wrong += 1;
 	if (vault.wrong === 2) say(vaultLines.wrongTwice);
 	else if (vault.wrong === tries) {

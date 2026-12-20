@@ -3,7 +3,7 @@
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import X from '@lucide/svelte/icons/x';
 	import { vaultLines } from './peel-data.ts';
-	import { attempt, say, tries, vault } from './vault.svelte.ts';
+	import { attempt, countdown, say, tries, vault } from './vault.svelte.ts';
 
 	// always mounted, so the lockdown carries on while the card is closed
 	let {
@@ -14,16 +14,24 @@
 	}: { open: boolean; onclose: () => void; onunlock: () => void; onlockout: () => void } = $props();
 
 	let guess = $state('');
-	let denied = $state(false);
-	let failed = $state(false);
+	let denied = $state<'warning' | 'starting' | 'lockdown' | false>(false);
+
+	let opener: Element | null = null;
+	$effect.pre(() => {
+		if (open) opener ??= document.activeElement;
+		else {
+			denied = false;
+			if (opener instanceof HTMLElement) opener.focus();
+			opener = null;
+		}
+	});
 
 	function submit(e: SubmitEvent) {
 		e.preventDefault();
 		if (!guess) return;
 		const locking = vault.deadline !== null;
 		if (attempt(guess)) onunlock();
-		else if (locking) failed = true;
-		else denied = vault.wrong < tries;
+		else denied = locking ? 'lockdown' : vault.deadline ? 'starting' : 'warning';
 		guess = '';
 	}
 
@@ -43,6 +51,8 @@
 		tick();
 		return () => clearInterval(timer);
 	});
+
+	const takeFocus = (element: HTMLElement) => element.focus();
 
 	// no autofocus on touch screens, where it would raise the keyboard
 	const focus = (field: HTMLInputElement) => {
@@ -80,11 +90,18 @@
 			<TriangleAlert class="size-7.5 text-danger" />
 			<h2 class="mt-3.5 text-base font-bold tracking-[2px] text-danger">ACCESS DENIED</h2>
 			<p class="mt-4 text-center text-[11px] leading-4 text-soft">
-				WARNING: {tries - vault.wrong}
-				{vault.wrong === tries - 1 ? 'ATTEMPT' : 'ATTEMPTS'} REMAINING. SECURITY PROTOCOLS WILL ENGAGE.
+				{#if denied === 'lockdown'}
+					LOCKDOWN IN PROGRESS. SYSTEM SHUTDOWN IN {countdown()}.
+				{:else if denied === 'starting'}
+					NO ATTEMPTS REMAINING. LOCKING DOWN THE SYSTEM.
+				{:else}
+					WARNING: {tries - vault.wrong}
+					{vault.wrong === tries - 1 ? 'ATTEMPT' : 'ATTEMPTS'} REMAINING. SECURITY PROTOCOLS WILL ENGAGE.
+				{/if}
 			</p>
 			<button
 				type="button"
+				{@attach takeFocus}
 				onclick={() => (denied = false)}
 				class="mt-6 h-9 w-30 border border-[#4a4a4a] bg-line text-[13px]"
 			>
@@ -99,11 +116,10 @@
 				</label>
 				<input
 					id="passcode"
-					type="password"
+					type="text"
 					{@attach focus}
 					bind:value={guess}
-					oninput={() => (failed = false)}
-					class="mt-4 h-9 w-full border-2 border-line bg-bg px-4 text-base tracking-[3px] outline-none focus:border-theme"
+					class="mt-4 h-9 w-full border-2 border-line bg-bg px-4 text-base tracking-[3px] outline-none [-webkit-text-security:disc] focus:border-theme"
 					autocomplete="off"
 					autocapitalize="off"
 					spellcheck="false"
@@ -111,9 +127,6 @@
 				<button type="submit" class="mt-4 h-8 w-full bg-theme text-[13px] font-bold text-bg">
 					SUBMIT
 				</button>
-				{#if failed}
-					<p class="mt-3 text-[11px] text-danger" role="status">Authentication failure</p>
-				{/if}
 			</form>
 		{/if}
 	</div>

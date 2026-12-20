@@ -12,7 +12,8 @@
 	import type { LucideIcon } from '@lucide/svelte';
 	import Square from '@lucide/svelte/icons/square';
 	import X from '@lucide/svelte/icons/x';
-	import type { Snippet } from 'svelte';
+	import { onDestroy, onMount, type Snippet } from 'svelte';
+	import { layout } from '#lib/layout.svelte.ts';
 
 	let {
 		title,
@@ -59,17 +60,43 @@
 		y = clamp(e.clientY - grabY, -top, area.clientHeight - height - top);
 	}
 
+	function toggleMaximized() {
+		maximized = !maximized;
+		layout.maximized += maximized ? 1 : -1;
+	}
+
+	// read before the contents mount, as they may take focus themselves
+	const opener = document.activeElement;
+	onMount(() => {
+		if (!section.contains(document.activeElement)) section.focus({ preventScroll: true });
+	});
+
+	onDestroy(() => {
+		if (maximized) layout.maximized -= 1;
+		// only if focus is still ours, so a window replacing this one keeps it
+		const focused = document.activeElement;
+		if (opener instanceof HTMLElement && (focused === document.body || section?.contains(focused)))
+			opener.focus({ preventScroll: true });
+	});
+
+	function keydown(e: KeyboardEvent) {
+		if (e.key === 'Escape' && !e.defaultPrevented) onclose();
+	}
+
 	const control = 'flex size-5.5 items-center justify-center border-2 border-bg';
 </script>
 
-<section
+<div
 	bind:this={section}
 	style:transform={maximized ? undefined : `translate(${x}px, ${y}px)`}
 	class={[
-		'absolute flex flex-col border-2 border-bg bg-surface shadow-window',
+		'absolute flex flex-col border-2 border-bg bg-surface shadow-window outline-none',
 		maximized ? 'inset-0' : placements[placement]
 	]}
+	role="dialog"
 	aria-label={title}
+	tabindex="-1"
+	onkeydown={keydown}
 >
 	<!-- dragging is a pointer-only convenience, nothing depends on it -->
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -85,7 +112,7 @@
 		<div class="flex gap-1.5">
 			<button
 				type="button"
-				onclick={() => (maximized = !maximized)}
+				onclick={toggleMaximized}
 				class={control}
 				aria-label={maximized ? 'Restore window' : 'Maximize window'}
 			>
@@ -105,4 +132,4 @@
 	<div class="flex min-h-0 flex-1 flex-col">
 		{@render children()}
 	</div>
-</section>
+</div>
