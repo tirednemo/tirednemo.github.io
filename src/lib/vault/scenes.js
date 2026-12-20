@@ -595,18 +595,22 @@ THREE.ColorManagement.enabled = false;
 
 export function buildRooms() {
   const rooms = [];
+  // a builder returns one view, or several cameras looking at the same scene
   for (const build of [gpOffice, iutLab]) {
     const scene = new THREE.Scene();
     S = scene;
-    const view = build();
-    shell(view.palette);
+    const out = build();
+    const views = Array.isArray(out) ? out : [out];
+    shell(views[0].palette);
     // the old light units were scaled by pi; the soft fill is dimmed further so surfaces keep their shading
     scene.traverse((o) => {
       if (o.isHemisphereLight) o.intensity *= Math.PI * 0.65;
       else if (o.isDirectionalLight) o.intensity *= Math.PI * 0.8;
       else if (o.isLight) o.intensity *= Math.PI * 0.6;
     });
-    rooms.push({ ...view, scene, walls: scene.userData.walls });
+    const hideAll = [...new Set(views.flatMap((v) => v.hideObjs ?? []))];
+    const outsideAll = [...new Set(views.flatMap((v) => v.outsideObjs ?? []))];
+    for (const view of views) rooms.push({ ...view, scene, walls: scene.userData.walls, hideAll, outsideAll });
   }
   return { rooms };
 }

@@ -25,10 +25,11 @@
 	const rad = THREE.MathUtils.degToRad;
 	const deg = THREE.MathUtils.radToDeg;
 
-	const home = {
+	const defaultHome = {
 		pos: new THREE.Vector3(12.5, 11.5, 14.5),
 		at: new THREE.Vector3(-0.3, 1.2, 0)
 	};
+	const home = $derived(room.home ?? defaultHome);
 	const eye = $derived(room.eye ?? new THREE.Vector3(0, 1.6, 0));
 
 	let camera = $state.raw<THREE.PerspectiveCamera>();
@@ -43,13 +44,13 @@
 
 	// walls nearest the diorama's camera are hidden outside, and all of them are up once inside
 	function walls(show: boolean) {
-		const { walls, hide = [], hideObjs = [], outsideObjs = [] } = room;
+		const { walls, hide = [], hideObjs = [], outsideObjs = [], hideAll, outsideAll } = room;
 		for (const [name, wall] of Object.entries(walls)) wall.visible = show || !hide.includes(name);
-		for (const object of hideObjs) object.visible = show;
-		for (const object of outsideObjs) object.visible = !show;
+		for (const object of hideAll) object.visible = show || !hideObjs.includes(object);
+		for (const object of outsideAll) object.visible = !show && outsideObjs.includes(object);
 	}
 	$effect(() => {
-		void room.walls;
+		void room;
 		untrack(() => walls(false));
 	});
 

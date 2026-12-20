@@ -18,6 +18,11 @@ export type Room = {
 	/** things shown only from outside, such as a flat stand-in for a view */
 	outsideObjs?: THREE.Object3D[];
 	eye?: THREE.Vector3;
+	/** the diorama camera, when the default doesn't suit this view */
+	home?: { pos: THREE.Vector3; at: THREE.Vector3 };
+	/** every object any view of this scene hides or shows, so a view can reset the others' changes */
+	hideAll: THREE.Object3D[];
+	outsideAll: THREE.Object3D[];
 	items: Item[];
 	scene: THREE.Scene;
 	walls: Record<string, THREE.Group>;
