@@ -1,0 +1,421 @@
+<script lang="ts">
+	import Compass from '@lucide/svelte/icons/compass';
+	import MapPin from '@lucide/svelte/icons/map-pin';
+	import Minimize2 from '@lucide/svelte/icons/minimize-2';
+	import Minus from '@lucide/svelte/icons/minus';
+	import PanelRight from '@lucide/svelte/icons/panel-right';
+	import Plus from '@lucide/svelte/icons/plus';
+	import { Canvas } from '@threlte/core';
+	import { onMount, tick } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
+	import { NoToneMapping, PCFShadowMap } from 'three';
+	import Static from '#lib/Static.svelte';
+	import { cams } from './cams.ts';
+	import FeedTile from './FeedTile.svelte';
+	import RoomScene from './RoomScene.svelte';
+	import type { Item, Mark, Room, View } from './scenes.js';
+
+	const index = 0;
+	let room = $state.raw<Room>();
+	let loaded = $state(false);
+	let failed = $state(false);
+	let active = $state.raw<Item | null>(null);
+	let ready = $state(false);
+	let marks = $state<Mark[]>([]);
+	let boxWidth = $state(0);
+	let boxHeight = $state(0);
+	const seen = new SvelteSet<Item>();
+	let time = $state(new Date());
+	let card = $state<HTMLButtonElement>();
+	let surface: HTMLElement;
+	let sidebar = $state(false);
+	let inside = $state(false);
+
+	const start: View = { yaw: -40, pitch: -6, zoom: 1 };
+	const view = $state<View>({ ...start });
+	const limits = { pitch: 80, minZoom: 1, maxZoom: 4 };
+	let holding: ReturnType<typeof setInterval> | undefined;
+
+	type Step = { yaw?: number; pitch?: number; zoom?: number };
+
+	function nudge(step: Step, times = 1) {
+		// turning all the way round wraps; looking up and down stops short of the poles
+		view.yaw = ((((view.yaw + (step.yaw ?? 0) * times + 180) % 360) + 360) % 360) - 180;
+		view.pitch = Math.min(
+			limits.pitch,
+			Math.max(-limits.pitch, view.pitch + (step.pitch ?? 0) * times)
+		);
+		view.zoom = Math.min(
+			limits.maxZoom,
+			Math.max(limits.minZoom, view.zoom + (step.zoom ?? 0) * times)
+		);
+	}
+
+	function hold(step: Step) {
+		nudge(step, 6);
+		clearInterval(holding);
+		holding = setInterval(() => nudge(step), 40);
+	}
+
+	function release() {
+		clearInterval(holding);
+	}
+
+	const keys: Record<string, Step> = {
+		ArrowLeft: { yaw: -1.4 },
+		ArrowRight: { yaw: 1.4 },
+		ArrowUp: { pitch: 0.8 },
+		ArrowDown: { pitch: -0.8 },
+		'+': { zoom: 0.03 },
+		'=': { zoom: 0.03 },
+		'-': { zoom: -0.03 }
+	};
+	const down = new SvelteSet<string>();
+	let keyLoop: ReturnType<typeof setInterval> | undefined;
+
+	function keydown(e: KeyboardEvent) {
+		if (e.key === 'Escape') {
+			// with nothing left to back out of, Escape goes on to close the window
+			if (!active && !inside) return;
+			if (active) home();
+			else inside = false;
+			e.preventDefault();
+			return;
+		}
+		if (!inside || active || e.ctrlKey || e.metaKey || e.altKey) return;
+		const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+		if (key === 'r') return reset();
+		if (!keys[key]) return;
+		e.preventDefault();
+		down.add(key);
+		keyLoop ??= setInterval(() => down.forEach((held) => nudge(keys[held])), 33);
+	}
+
+	function keyup(e: KeyboardEvent) {
+		down.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key);
+		if (!down.size) stopKeys();
+	}
+
+	function stopKeys() {
+		down.clear();
+		clearInterval(keyLoop);
+		keyLoop = undefined;
+	}
+
+	let dragging = $state(false);
+	let last = { x: 0, y: 0 };
+
+	function grab(e: PointerEvent) {
+		if (e.button !== 0) return;
+		dragging = true;
+		last = { x: e.clientX, y: e.clientY };
+		(e.currentTarget as Element).setPointerCapture(e.pointerId);
+	}
+
+	function drag(e: PointerEvent) {
+		if (!dragging) return;
+		const dx = e.clientX - last.x;
+		const dy = e.clientY - last.y;
+		last = { x: e.clientX, y: e.clientY };
+		// the picture follows the hand, so the view turns the other way
+		nudge({ yaw: -dx * (0.25 / view.zoom), pitch: dy * (0.2 / view.zoom) });
+	}
+
+	function wheel(e: WheelEvent) {
+		// a pinch or ctrl+wheel arrives as ctrl+wheel and is handled at the window
+		if (e.ctrlKey) return;
+		e.preventDefault();
+		nudge({ zoom: -e.deltaY * 0.002 * view.zoom });
+	}
+
+	const cardPosition = $derived.by(() => {
+		if (!active || !room || boxWidth <= 520) return '';
+		const mark = marks[room.items.indexOf(active)];
+		if (!mark) return '';
+		const left = Math.min(Math.max(mark.x + 56, 12), boxWidth - 300);
+		const top = Math.min(Math.max(mark.y - 90, 56), boxHeight - 230);
+		return `left:${left}px;top:${top}px`;
+	});
+
+	function reset() {
+		Object.assign(view, start);
+	}
+
+	onMount(() => {
+		// three.js and the models only load once the vault is opened
+		void (async () => {
+			try {
+				const { buildRooms } = await import('./scenes.js');
+				const built = buildRooms();
+				room = built.rooms[index];
+				marks = room.items.map(() => ({ x: 0, y: 0, show: false }));
+				loaded = true;
+				await tick();
+				surface?.focus({ preventScroll: true });
+			} catch {
+				failed = true;
+			}
+		})();
+		// pinch, ctrl+wheel and ctrl +/- zoom the room here, not the browser page
+		const pinch = (e: WheelEvent) => {
+			if (!e.ctrlKey) return;
+			e.preventDefault();
+			if (inside && !active) nudge({ zoom: -e.deltaY * 0.01 * view.zoom });
+		};
+		const zoomKeys = (e: KeyboardEvent) => {
+			if (!(e.ctrlKey || e.metaKey) || !['+', '=', '-', '_', '0'].includes(e.key)) return;
+			e.preventDefault();
+			if (!inside || active) return;
+			if (e.key === '0') reset();
+			else nudge({ zoom: e.key === '+' || e.key === '=' ? 0.25 : -0.25 });
+		};
+		const stop = (e: Event) => e.preventDefault();
+		window.addEventListener('wheel', pinch, { passive: false });
+		window.addEventListener('keydown', zoomKeys);
+		// Safari reports a pinch as a gesture
+		document.addEventListener('gesturestart', stop);
+		document.addEventListener('gesturechange', stop);
+		const clock = setInterval(() => (time = new Date()), 1000);
+		return () => {
+			clearInterval(clock);
+			window.removeEventListener('wheel', pinch);
+			window.removeEventListener('keydown', zoomKeys);
+			document.removeEventListener('gesturestart', stop);
+			document.removeEventListener('gesturechange', stop);
+			stopKeys();
+			clearInterval(holding);
+		};
+	});
+
+	function focus(item: Item) {
+		active = item;
+		ready = false;
+		seen.add(item);
+		setTimeout(() => {
+			if (active !== item) return;
+			ready = true;
+			void tick().then(() => card?.focus({ preventScroll: true }));
+		}, 650);
+	}
+
+	function home() {
+		active = null;
+		ready = false;
+		surface?.focus({ preventScroll: true });
+	}
+
+	const pad =
+		'flex size-9 items-center justify-center rounded-full border-2 border-white/60 bg-bg/70 text-white backdrop-blur-sm select-none touch-none hover:border-theme active:bg-theme active:text-bg';
+</script>
+
+<svelte:window
+	onpointerup={release}
+	onblur={() => {
+		release();
+		stopKeys();
+	}}
+/>
+
+{#snippet control(label: string, step: Step, Icon: typeof Plus, extra = '')}
+	<button
+		type="button"
+		class={[pad, extra]}
+		aria-label={label}
+		title={label}
+		onpointerdown={() => hold(step)}
+		onpointerleave={release}
+		onpointercancel={release}
+		onclick={(e) => e.detail === 0 && nudge(step, 6)}
+	>
+		<Icon class="size-4" />
+	</button>
+{/snippet}
+
+<!-- the container takes keyboard focus, so the arrow keys work whenever the picture does -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div
+	bind:this={surface}
+	tabindex="-1"
+	onkeydown={keydown}
+	onkeyup={keyup}
+	class="relative min-h-0 flex-1 overflow-hidden bg-linear-to-b from-[#bfe6ff] to-[#fff4c4] font-mono outline-none"
+	bind:clientWidth={boxWidth}
+	bind:clientHeight={boxHeight}
+>
+	{#if loaded && room}
+		<!-- the room was tuned for three r128, so no colour management or tone mapping -->
+		<div class="absolute inset-0">
+			<Canvas shadows={PCFShadowMap} colorManagementEnabled={false} toneMapping={NoToneMapping}>
+				<RoomScene {room} {inside} {active} {marks} {view} />
+			</Canvas>
+		</div>
+
+		{#if !inside}
+			<button
+				type="button"
+				class="group absolute inset-0 cursor-zoom-in"
+				aria-label="Step inside the room"
+				onclick={() => {
+					inside = true;
+					surface.focus();
+				}}
+			>
+				<span
+					class="absolute bottom-4 left-1/2 -translate-x-1/2 bg-bg/85 px-3 py-1.5 text-[11px] font-bold text-theme group-hover:bg-theme group-hover:text-bg"
+				>
+					CLICK TO STEP INSIDE
+				</span>
+			</button>
+		{/if}
+
+		{#if inside && !active}
+			<div
+				class={['absolute inset-0 touch-none', dragging ? 'cursor-grabbing' : 'cursor-grab']}
+				role="presentation"
+				onpointerdown={grab}
+				onpointermove={drag}
+				onpointerup={() => (dragging = false)}
+				onpointercancel={() => (dragging = false)}
+				onwheel={wheel}
+			></div>
+		{/if}
+
+		{#if active}
+			<button
+				type="button"
+				class="absolute inset-0 cursor-zoom-out"
+				aria-label="Zoom out"
+				onclick={home}
+				tabindex="-1"
+			></button>
+		{/if}
+
+		{#each room.items as item, i (item)}
+			{#if marks[i]?.show && inside && !active}
+				<button
+					type="button"
+					onclick={() => focus(item)}
+					aria-label="Look at {item.title}"
+					style:left="{marks[i].x}px"
+					style:top="{marks[i].y}px"
+					style:animation-delay="{i * 0.4}s"
+					class={[
+						'absolute -mt-5.5 -ml-5.5 size-11 animate-twinkle text-3xl text-white [text-shadow:0_0_2px_#c47a00,0_0_2px_#c47a00,0_0_14px_#ffb800] motion-reduce:animate-none',
+						seen.has(item) && 'opacity-60'
+					]}
+				>
+					✦
+				</button>
+			{/if}
+		{/each}
+
+		<div class="absolute top-2.5 left-3 flex items-center gap-2 text-[11px] font-bold">
+			<button
+				type="button"
+				onclick={() => (sidebar = !sidebar)}
+				aria-expanded={sidebar}
+				aria-label={sidebar ? 'Hide camera list' : 'Show camera list'}
+				title={sidebar ? 'Hide camera list' : 'Show camera list'}
+				class={[
+					'flex h-6.5 items-center border-2 px-1.5 hover:border-theme',
+					sidebar ? 'border-theme bg-theme text-bg' : 'border-line bg-bg/85 text-white'
+				]}
+			>
+				<PanelRight class="size-3.5" />
+			</button>
+			<span class="pointer-events-none bg-bg/85 px-2 py-1 text-theme">CAM 0{index + 1}</span>
+			<span class="pointer-events-none flex items-center gap-1.5 bg-theme px-2 py-1 text-bg">
+				<MapPin class="size-3.5" />
+				{cams[index].name}
+			</span>
+		</div>
+		<div
+			class="pointer-events-none absolute top-2.5 right-3 flex gap-3 bg-bg/85 px-2 py-1 text-[11px] font-bold text-white"
+		>
+			<span class="text-danger">● REC</span>
+			<span>{time.toLocaleTimeString('en-GB')}</span>
+		</div>
+
+		{#if sidebar && !active}
+			<aside
+				class="absolute top-12 bottom-3 left-3 flex window-body w-40 flex-col gap-2 border-2 border-line bg-bg/85 p-2"
+				aria-label="Cameras"
+			>
+				{#each cams as cam, i (cam.name)}
+					<FeedTile {cam} index={i} compact current={i === 0} />
+				{/each}
+			</aside>
+		{/if}
+
+		{#if inside && !active}
+			<div
+				class="absolute right-3 bottom-3 flex flex-col items-center gap-2"
+				role="group"
+				aria-label="Camera controls"
+			>
+				<button
+					type="button"
+					class={pad}
+					aria-label="Back to the diorama"
+					title="Back to the diorama (Esc)"
+					onclick={() => {
+						inside = false;
+						surface.focus();
+					}}
+				>
+					<Minimize2 class="size-4" />
+				</button>
+				<button
+					type="button"
+					class={[pad, 'size-11']}
+					aria-label="Reset view"
+					title="Reset view"
+					onclick={reset}
+				>
+					<Compass class="size-6" style="transform: rotate({-view.yaw}deg)" />
+				</button>
+				<div
+					class="flex flex-col items-center overflow-hidden rounded-full border-2 border-white/60 bg-bg/70 backdrop-blur-sm"
+				>
+					{@render control('Zoom in', { zoom: 0.025 }, Plus, 'border-0')}
+					<span class="h-px w-5 bg-white/40"></span>
+					{@render control('Zoom out', { zoom: -0.025 }, Minus, 'border-0')}
+				</div>
+			</div>
+		{/if}
+
+		{#if active && ready}
+			<div
+				role="dialog"
+				aria-label={active.title}
+				style={cardPosition}
+				class="absolute w-72 max-w-[calc(100%-1.5rem)] border-2 border-theme bg-surface p-4 shadow-hard max-sm:top-16 max-sm:left-3"
+			>
+				<span class="bg-theme px-1.5 py-0.5 text-[10px] font-bold text-bg">
+					{active.tag.toUpperCase()}
+				</span>
+				<h3 class="mt-2.5 font-heading text-xl leading-tight font-extrabold text-white">
+					{active.title}
+				</h3>
+				<p class="mt-2 text-xs leading-5 text-soft">{active.text}</p>
+				<button
+					bind:this={card}
+					type="button"
+					onclick={home}
+					class="mt-3.5 bg-theme px-3 py-1.5 text-xs font-bold text-bg"
+				>
+					BACK TO ROOM
+				</button>
+			</div>
+		{/if}
+	{:else}
+		<div class="absolute inset-0 bg-[#101010]">
+			<Static />
+			<p
+				class="absolute inset-0 flex items-center justify-center text-xs font-bold tracking-[3px] text-white [text-shadow:0_0_4px_#000]"
+			>
+				{failed ? 'FEED LOST' : 'CONNECTING...'}
+			</p>
+		</div>
+	{/if}
+</div>

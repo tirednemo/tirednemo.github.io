@@ -4,6 +4,8 @@
 	const height = 120;
 	const frameMs = 1000 / 14;
 
+	let { class: className = 'opacity-45' }: { class?: string } = $props();
+
 	let canvas = $state<HTMLCanvasElement>();
 
 	$effect(() => {
@@ -40,5 +42,5 @@
 	{width}
 	{height}
 	aria-hidden="true"
-	class="absolute inset-0 size-full object-cover opacity-45 [image-rendering:pixelated]"
+	class={['absolute inset-0 size-full object-cover [image-rendering:pixelated]', className]}
 ></canvas>

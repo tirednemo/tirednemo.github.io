@@ -27,6 +27,7 @@
 	--shadow-window: 12px 12px 0 #080808;
 
 	--animate-dots: dots 1s steps(12) both;
+	--animate-twinkle: twinkle 2.4s ease-in-out infinite;
 	--animate-blink: blink 1s steps(1) infinite;
 	/* hidden until its animation-delay is over, then pops in */
 	--animate-appear: appear 1ms both;
@@ -41,6 +42,18 @@
 		100% {
 			transform: scale(0, 0.005);
 			filter: brightness(4);
+		}
+	}
+
+	@keyframes twinkle {
+		0%,
+		100% {
+			transform: scale(0.55) rotate(0);
+			opacity: 0.55;
+		}
+		50% {
+			transform: scale(1.1) rotate(20deg);
+			opacity: 1;
 		}
 	}
 
