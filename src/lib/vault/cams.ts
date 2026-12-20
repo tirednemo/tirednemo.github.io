@@ -4,6 +4,6 @@ export type Cam = { name: string; image?: string };
 export const cams: Cam[] = [
 	{ name: 'GP HOUSE', image: '/vault/gp-house.jpg' },
 	{ name: 'IUT', image: '/vault/iut.jpg' },
-	{ name: 'WORKSTATION' },
-	{ name: 'STUDIO' }
+	{ name: 'WORKSTATION', image: '/vault/workstation.jpg' },
+	{ name: 'STUDIO', image: '/vault/studio.jpg' }
 ];

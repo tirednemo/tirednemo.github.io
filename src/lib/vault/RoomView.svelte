@@ -141,7 +141,7 @@
 	});
 
 	function reset() {
-		Object.assign(view, start);
+		Object.assign(view, start, room?.look);
 	}
 
 	function select(i: number) {
@@ -269,6 +269,7 @@
 				class="group absolute inset-0 cursor-zoom-in"
 				aria-label="Step inside the room"
 				onclick={() => {
+					reset();
 					inside = true;
 					surface.focus();
 				}}
