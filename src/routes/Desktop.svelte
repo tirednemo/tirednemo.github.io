@@ -51,7 +51,7 @@
 			subtitle: 'PROFILE_VIEWER'
 		},
 		{
-			label: 'ARSENAL.SYS',
+			label: 'SKILLS.SYS',
 			icon: Wrench,
 			content: Arsenal,
 			subtitle: 'TECHNICAL_SKILLS'

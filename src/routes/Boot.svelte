@@ -114,6 +114,6 @@
 		class="absolute bottom-4 left-4 flex flex-col gap-1.5 text-[10px] font-bold tracking-[3px] text-[#6e6420]"
 	>
 		<p>SECURE_LINK: STABLE</p>
-		<p>LOCATION: 77.5° S, 106.0° E</p>
+		<p>LOCATION: 23.8° N, 90.4° E</p>
 	</div>
 </main>

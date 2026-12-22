@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Grip from '@lucide/svelte/icons/grip';
 	import SocialLinks from '#lib/SocialLinks.svelte';
+	import { dhakaClock } from '#lib/dhaka.ts';
 	import { trust } from '#lib/vault.svelte.ts';
 
 	const tones = { AUTHORIZED: 'text-success', COMPROMISED: 'text-danger' };
@@ -33,6 +34,8 @@
 			<span class={['font-bold', tones[trust()]]}>STATUS: {trust()}</span>
 			<span>USER: TASNIM</span>
 		</div>
-		<span class="text-base font-bold text-theme">{now.toLocaleTimeString('en-GB')}</span>
+		<span class="text-base font-bold text-theme">
+			{dhakaClock(now)}
+		</span>
 	</div>
 </footer>
