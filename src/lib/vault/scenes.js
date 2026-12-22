@@ -3,6 +3,7 @@
 // Kept dense and untyped on purpose: it is scene-building code, not app logic. Types live in scenes.d.ts.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { activityNow, chibi } from './chibi.ts';
 
 // the rooms were tuned with three r128's colour handling and light units
 THREE.ColorManagement.enabled = false;
@@ -95,9 +96,9 @@ THREE.ColorManagement.enabled = false;
     if (tall) { for (let k = 0; k < 9; k++) { const l = box(.07, rnd(.8, 1.4), .02, mat(k % 2 ? 0x3f7a3a : 0x5a9a44), rnd(-.15, .15), .9, rnd(-.15, .15), g); l.rotation.set(rnd(-.25, .25), rnd(0, 3), rnd(-.25, .25)); } }
     else for (let k = 0; k < 9; k++) { const l = ball(.26, mat(k % 2 ? 0x5fae4a : 0x4f9a44), rnd(-.22, .22), rnd(.75, 1.5), rnd(-.22, .22), g); l.scale.y = 1.3; }
     return g; }
-  function officeChair(x, z, ry, seat, parent) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; (parent || S).add(g); const w = mat(0xf2f3f5, { roughness: .5 });
-    cyl(.035, .035, .42, w, 0, .25, 0, g); for (let i = 0; i < 5; i++) { const l = box(.34, .035, .05, w, 0, .04, 0, g); l.rotation.y = i * Math.PI * 2 / 5; l.translateX(.17); }
-    box(.52, .1, .5, mat(seat), 0, .5, 0, g); box(.5, .62, .05, mat(0xd8dade), 0, .88, -.23, g); return g; }
+  function officeChair(x, z, ry, seat, parent, lift = 0) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; (parent || S).add(g); const w = mat(0xf2f3f5, { roughness: .5 });
+    cyl(.035, .035, .42 + lift, w, 0, .25 + lift / 2, 0, g); for (let i = 0; i < 5; i++) { const l = box(.34, .035, .05, w, 0, .04, 0, g); l.rotation.y = i * Math.PI * 2 / 5; l.translateX(.17); }
+    box(.52, .1, .5, mat(seat), 0, .5 + lift, 0, g); box(.5, .62, .05, mat(0xd8dade), 0, .88 + lift, -.23, g); return g; }
 
 
   function archShape(w, hs, x, y, sh) { // w = half width, hs = height of straight sides
@@ -618,7 +619,7 @@ THREE.ColorManagement.enabled = false;
 
 
   /* ================= CAM 03 + 04 · the studio apartment: one room, two cameras ================= */
-  function studioWork() {
+  function studioWork(activity) {
     const G = new THREE.Group(); S.add(G);
     const R = new THREE.Group(); R.rotation.y = Math.PI; G.add(R);
     const W = (x, y, z) => V3(-x, y, -z);                         // local -> world, for hotspots
@@ -691,7 +692,9 @@ THREE.ColorManagement.enabled = false;
     // under the desk: filing boxes; bin by the pedestal
     box(.42, .32, .34, mat(0xf3e6b4), DX - 1.2, .16, BW + .35, desk); box(.42, .32, .34, mat(0xdcecf7), DX - 1.2, .48, BW + .35, desk);
     const bin = new THREE.Group(); bin.position.set(PX - .5, 0, BW + .3); desk.add(bin); cyl(.15, .12, .34, mat(0xffd23f), 0, .17, 0, bin);
-    officeChair(MX, -3.3, Math.PI, 0xffd23f, desk);
+    const typing = activity === 'desk';
+    officeChair(MX, typing ? -3.38 : -3.5, Math.PI, 0xffd23f, desk, typing ? .17 : 0);   // raised for typing, so the arms clear the desk
+    if (typing) chibi(R, 'desk', V3(MX, .804, -3.42), Math.PI);
 
     /* ---------------- wall above the desk: project shelves and calendar ---------------- */
     const side = new THREE.Group(); R.add(side);
@@ -758,7 +761,7 @@ THREE.ColorManagement.enabled = false;
        backRight (hidden in CAM 03) = things on/against the back or right walls; frontLeft (hidden in CAM 04) = kitchen, foyer, dining.
        The loft/bathroom block and the centre floor are in neither group.
      Scale: 1 unit ≈ 0.75 m. Floor y = 0, counter top ≈ .925, low table ≈ .28, door 2.3, loft deck top 2.49, walls 4.4. Keep it tidy. */
-  function studioLife() {
+  function studioLife(activity) {
     const M = (c, o) => mat(c, o);
     const white = M(0xffffff), offWhite = M(0xf6f3ec), wood = M(0xd9b88a, { roughness: .6 }), woodDark = M(0xa87a50, { roughness: .6 }), birch = M(0xe3c595, { roughness: .6 });
     const yellow = M(0xffd23f, { roughness: .6 }), yellowSoft = M(0xffe58a), steel = M(0xb0b6c2, { metalness: .6, roughness: .3 }), dark = M(0x2b3140);
@@ -793,10 +796,12 @@ THREE.ColorManagement.enabled = false;
     box(1.95, .12, 1.54, yellow, .36, .3, 0, bed); box(.35, .13, 1.55, M(0xfff6d6), -.66, .3, 0, bed);
     for (let k = 0; k < 6; k++) box(.05, .004, 1.5, M(0xffefa0), .0 + k * .3, .363, 0, bed);
     [[-1.08, -.36, 0xfff6d6], [-1.08, .36, 0xffffff], [-.84, 0, 0xffd23f]].forEach(([x, z, c]) => box(.42, .16, .62, M(c), x, .34, z, bed));
-    const chick = new THREE.Group(); chick.position.set(-.6, .36, -.5); bed.add(chick);
+    const asleep = activity === 'sleep';
+    if (asleep) chibi(bed, 'sleep', V3(.05, .6, 0));   // tucked in, the raised part of the duvet comes with the model
+    const chick = new THREE.Group(); chick.position.set(asleep ? -1.1 : -.6, asleep ? .42 : .36, asleep ? -.6 : -.5); bed.add(chick);
     ball(.15, yellow, 0, .14, 0, chick); ball(.1, yellow, .04, .3, 0, chick); add(new THREE.Mesh(new THREE.ConeGeometry(.03, .06, 8), M(0xffa62b)), .14, .3, 0, chick).rotation.z = -Math.PI / 2;
     [-.04, .04].forEach(z => ball(.015, dark, .12, .34, z, chick));
-    const cat = new THREE.Group(); cat.position.set(-.6, .36, .52); bed.add(cat);
+    const cat = new THREE.Group(); cat.position.set(asleep ? .95 : -.6, .36, .52); bed.add(cat);
     ball(.15, M(0xb8bcc4), 0, .13, 0, cat).scale.set(1.2, .9, 1); ball(.11, M(0xb8bcc4), .16, .26, 0, cat);
     [-.05, .05].forEach(z => add(new THREE.Mesh(new THREE.ConeGeometry(.035, .07, 4), M(0xb8bcc4)), .17, .38, z, cat));
     // baskets with books on the free strip by the room edge, a reading light on the rail, a little cactus
@@ -845,15 +850,18 @@ THREE.ColorManagement.enabled = false;
     cyl(.05, .045, .08, glass, AX + .62, .54, AZ + .05, anime); cyl(.044, .04, .06, M(0x5a3418), AX + .62, .53, AZ + .05, anime); cyl(.046, .046, .015, white, AX + .62, .585, AZ + .05, anime);   // coffee jelly
     box(3.0, .03, 2.7, M(0xe6b25e, { roughness: 1 }), 3.4, .015, -2.8, anime).castShadow = false;
     // L-shaped sofa in the back-right corner, the kotatsu centred in the notch of the L
+    const taken = activity === 'phone' || activity === 'ukulele';   // someone is on the long seat, so the owl moves over
     const sofa = new THREE.Group(); sofa.position.set(2.12, 0, -.63); anime.add(sofa);
     { const sofaM = M(0xe9cf9c, { roughness: .95 }), cushM = M(0xf8ecd0, { roughness: 1 }), knit = M(0xf08a5d, { roughness: 1 });
       box(2.2, .88, .22, sofaM, 1.55, .44, -3.76, sofa); box(2.0, .38, .8, sofaM, 1.65, .19, -3.35, sofa); box(.9, .38, 1.25, sofaM, 2.2, .19, -2.325, sofa);
       box(.2, .72, .92, sofaM, .55, .36, -3.41, sofa); box(.18, .66, 2.17, sofaM, 2.74, .33, -2.785, sofa);
       [[1.17, -3.35, .96, .74], [2.13, -3.35, .96, .74], [2.2, -2.3, .84, 1.12]].forEach(([x, z, w, d]) => box(w, .16, d, cushM, x, .46, z, sofa));
       [1.17, 2.13].forEach(x => box(.92, .42, .2, cushM, x, .75, -3.52, sofa));
-      box(.4, .38, .12, yellow, .95, .75, -3.3, sofa).rotation.x = -.22; box(.38, .36, .12, white, 2.4, .74, -3.3, sofa).rotation.x = -.22;
+      if (activity === 'phone') box(.42, .13, .4, yellow, 1.03, .605, -3.17, sofa);   // flattened, to lie against
+      else box(.4, .38, .12, yellow, .95, .75, -3.3, sofa).rotation.x = -.22;
+      box(.38, .36, .12, white, 2.4, .74, -3.3, sofa).rotation.x = -.22;
       box(.4, .1, .4, M(0xffb8dc), 2.3, .59, -2.62, sofa).rotation.y = .5; box(.7, .04, .46, knit, 2.2, .56, -1.95, sofa).rotation.y = .12;
-      const duo = new THREE.Group(); duo.position.set(1.65, .54, -3.15); sofa.add(duo);   // Duolingo owl plush
+      const duo = new THREE.Group(); duo.position.set(taken ? 2.4 : 1.65, .54, -3.15); sofa.add(duo);   // Duolingo owl plush
       const gr = M(0x58cc02, { roughness: .9 }), dk = M(0x46a802, { roughness: .9 }), or = M(0xffa62b, { roughness: .8 });
       ball(.15, gr, 0, .15, 0, duo).scale.set(1, 1.05, .9); ball(.11, M(0x9be83a, { roughness: .9 }), 0, .11, .06, duo).scale.set(1, 1, .5);
       [-.06, .06].forEach(x => { ball(.055, M(0xffffff), x, .25, .095, duo); ball(.026, M(0x222222), x, .25, .145, duo); });
@@ -888,6 +896,14 @@ THREE.ColorManagement.enabled = false;
     const gtr = instrument(.85, 0xe39a52, gStand); gtr.position.set(0, .06, 0); gtr.rotation.x = -.15;
     const uke = instrument(.55, 0xffc36b, music); uke.position.set(.3, 1.35, BW + .08); cyl(.012, .012, .08, steel, .3, 2.73, BW + .04, music).rotation.x = Math.PI / 2;
     box(.4, .36, .26, M(0x2b2b34), .5, .18, BW + .2, music); box(.34, .26, .01, M(0x5a5a62), .5, .2, BW + .335, music);
+    if (activity === 'phone')   // stretched out on the long seat, head propped on one hand
+      chibi(anime, 'phone', V3(3.75, .727, -3.85), 0, (hold) => {
+        box(.123, .25, .016, M(0xe9e6e0), 0, 0, 0, hold); box(.111, .234, .002, new THREE.MeshBasicMaterial({ color: 0xbfe4ff }), 0, 0, .009, hold);
+      });
+    if (activity === 'ukulele') {   // on the edge of the long seat, legs over the side
+      uke.visible = false;
+      chibi(anime, 'ukulele', V3(3.3, .624, -3.86), .3, (hold) => instrument(.229, 0xffc36b, hold));
+    }
 
     /* ============ READING NOOK (back-right corner) ============ */
     const nook = new THREE.Group(); S.add(nook);
@@ -941,6 +957,21 @@ THREE.ColorManagement.enabled = false;
     for (let k = 0; k < 30; k++) { const p = vine.getPoint(k / 30); ball(.04, M(k % 3 ? 0xff7fb0 : 0xffffff, { roughness: .5 }), p.x + rnd(-.05, .05), p.y + rnd(-.05, .05), p.z + .05, garden); if (k % 2) ball(.045, M(0x5fae4a), p.x + rnd(-.06, .06), p.y + rnd(-.06, .06), p.z + .03, garden); }
     const can = new THREE.Group(); can.position.set(-.55, 0, .75); garden.add(can); cyl(.12, .13, .24, yellow, 0, .12, 0, can); cyl(.015, .025, .26, yellow, .16, .2, 0, can).rotation.z = -.9;
     add(new THREE.Mesh(new THREE.TorusGeometry(.08, .012, 6, 12, Math.PI), yellow), 0, .26, 0, can);
+    let waterer;
+    if (activity === 'water') {   // on a step stool at the sill, side-on to CAM 03, watering a pot
+      can.visible = false;
+      waterer = new THREE.Group(); waterer.position.set(3.98, 0, -.9); waterer.rotation.y = Math.PI / 4; S.add(waterer);
+      box(.44, .05, .34, yellow, 0, .575, .02, waterer); box(.44, .05, .2, yellow, 0, .285, -.24, waterer);
+      [-.2, .2].forEach(x => { box(.04, .55, .3, white, x, .275, .02, waterer); box(.04, .26, .2, white, x, .13, -.24, waterer); });
+      chibi(waterer, 'water', V3(0, .907, 0), 0, (hold) => {
+        const out = new THREE.Group(); out.rotation.y = -Math.PI / 4; hold.add(out);   // its x points at the window
+        const c = can.clone(); c.visible = true; c.position.set(0, -.255, 0); c.scale.setScalar(.75);
+        const tilt = new THREE.Group(); tilt.rotation.z = -.55; tilt.add(c); out.add(tilt);
+        const wet = new THREE.MeshBasicMaterial({ color: 0x4fb4f2 });
+        [-.012, 0, .012].forEach((z, i) => { const arc = new THREE.QuadraticBezierCurve3(V3(.15, -.13, z), V3(.24 + i * .02, -.09, z * 2), V3(.27 + i * .035, -.29, z * 4));
+          add(new THREE.Mesh(new THREE.TubeGeometry(arc, 10, .009, 6), wet), 0, 0, 0, out).castShadow = false; });
+      });
+    }
     win.traverse(o => { o.castShadow = false; });   // pots, vine, frame and curtains would scatter small hard shadows over the floor
     const hang = new THREE.Group(); hang.position.set(-1.25, 3.05, .55); garden.add(hang); [-.1, .1].forEach(o => cyl(.004, .004, .8, M(0xd9b88a), o, .45, 0, hang).rotation.z = o * 1.2);
     cyl(.13, .1, .16, white, 0, 0, 0, hang); for (let k = 0; k < 10; k++) ball(.05, M(0x5fae4a), rnd(-.12, .12), -.05 - k * .05, rnd(-.12, .12), hang);
@@ -1016,7 +1047,7 @@ THREE.ColorManagement.enabled = false;
 
     const backWall = new THREE.Group(), rightWall = new THREE.Group(), frontLeft = new THREE.Group(); S.add(backWall, rightWall, frontLeft);
     [anime, music, nook, backArt].forEach(o => backWall.add(o));
-    [win, bk].forEach(o => rightWall.add(o));
+    [win, bk, waterer].filter(Boolean).forEach(o => rightWall.add(o));
     [kit, fridge, foyer, dine].forEach(o => frontLeft.add(o));
     const loftAll = new THREE.Group(); S.add(loftAll); loftAll.add(loft, ladder);   // loft + ladder hide together
     return { backWall, rightWall, frontLeft, loft: loftAll, outside3d, outsideFlat,
@@ -1027,7 +1058,7 @@ THREE.ColorManagement.enabled = false;
       ],
       cam4Items: [
         { tag: 'Travel', title: 'Fridge magnets', text: 'Petronas Towers, Marina Bay Sands, Wat Arun, Mt Fuji, N Seoul Tower and the Great Wall: Malaysia, Singapore, Thailand, Japan, Korea and China.', at: V3(-4.6, 1.4, 3.95) },
-        { tag: 'Languages', title: 'The Duolingo owl', text: 'Japanese on Duolingo, German just started, and a little Korean. The owl insists on a daily streak.', at: V3(3.77, .8, -3.8) },
+        { tag: 'Languages', title: 'The Duolingo owl', text: 'Japanese on Duolingo, German just started, and a little Korean. The owl insists on a daily streak.', at: V3(taken ? 4.52 : 3.77, .8, -3.8) },
         { tag: 'Loft', title: 'Bed up the stairs', text: 'A sleeping loft over the bathroom, reached by a stair cupboard with drawer steps and a wardrobe. Yellow sheets and fairy lights.', at: V3(-3.3, 3.0, -3.25) },
         { tag: 'Languages', title: 'The fridge, in three languages', text: 'Sticky notes in Japanese, German and Korean on everything that stands still.', at: V3(-4.6, 1.15, 3.95) },
         { tag: 'Watchlist', title: 'The anime corner', text: 'Spy×Family, Doraemon, The Apothecary Diaries, Sakamoto Days, Saiki K., Barakamon, Himouto! Umaru-chan. Mostly isekai and slice of life.', at: V3(1.45, 1.05, -4.1) },
@@ -1041,7 +1072,7 @@ THREE.ColorManagement.enabled = false;
      CAM 03 looks from (-x,-z): sees FRONT + RIGHT walls (workstation, window, bookshelf); BACK + LEFT are cut away.
      CAM 04 looks from (+x,+z): sees BACK + LEFT walls (loft, foyer, kitchen, dining, anime, music, armchair); FRONT + RIGHT are cut away. */
   function studio() {
-    const life = studioLife(), work = studioWork();
+    const activity = activityNow(), life = studioLife(activity), work = studioWork(activity);
     const pal = { plain: true, four: true, wood2: true, wall: ['#fbf9f4'], band: null, cap: 0xece6da, hemi: .85, sun: .55, holes: { right: { rect: { x: -.4, y: .7, w: 3.5, h: 3.0 } } } };
     S.traverse(m => { if (m.material && m.material.isMeshBasicMaterial) m.castShadow = false; });   // glowing bulbs and screens should not throw shadows
     const anim = (t, dt) => { work.animate(t, dt); life.animate(t, dt); };
