@@ -1,9 +1,9 @@
 <script lang="ts">
 	import Bot from '@lucide/svelte/icons/bot';
 	import X from '@lucide/svelte/icons/x';
-	import { onMount, tick, untrack } from 'svelte';
-	import { checkIns, greeting, hello, joke, questions, type Reply } from './peel-data.ts';
-	import { trust, vault } from './vault.svelte.ts';
+	import { tick, untrack } from 'svelte';
+	import { greeting, joke, questions, type Reply } from './peel-data.ts';
+	import { trust, vault, type Remark } from './vault.svelte.ts';
 
 	let { onlaunch }: { onlaunch: (label: string) => void } = $props();
 
@@ -17,31 +17,18 @@
 	let log = $state<HTMLElement>();
 	let button: HTMLButtonElement;
 
-	// the little bubble he pops up with while the chat is closed
-	let popup = $state('');
-	let hide: ReturnType<typeof setTimeout>;
+	// the toast he pops up for a vault remark: one at a time, a new one replaces the last
+	type Toast = { text: string; kind: Remark };
+	let toast = $state<Toast | null>(null);
+	let fade: ReturnType<typeof setTimeout>;
+	const lockedDown = $derived(vault.deadline !== null);
 
-	function pop(message: string) {
-		if (open || document.hidden) return;
-		popup = message;
-		clearTimeout(hide);
-		// long lines get longer to be read
-		hide = setTimeout(() => (popup = ''), Math.max(8000, message.length * 70));
+	function show(text: string, kind: Remark) {
+		clearTimeout(fade);
+		open = false;
+		toast = { text, kind };
+		if (kind === 'mock') fade = setTimeout(() => (toast = null), 6000);
 	}
-
-	onMount(() => {
-		let count = 0;
-		const first = setTimeout(() => pop(hello()), 3000);
-		const later = setInterval(() => {
-			// no friendly "Boss" for someone he suspects
-			if (trust() === 'AUTHORIZED') pop(checkIns[count++ % checkIns.length]);
-		}, 120_000);
-		return () => {
-			clearTimeout(first);
-			clearTimeout(hide);
-			clearInterval(later);
-		};
-	});
 
 	async function scroll() {
 		await tick();
@@ -49,8 +36,9 @@
 	}
 
 	async function toggle() {
+		if (lockedDown) return;
 		open = !open;
-		popup = '';
+		toast = null;
 		if (open) await scroll();
 	}
 
@@ -59,14 +47,20 @@
 		button.focus();
 	}
 
-	// vault remarks pop up, and stay in the chat so the clues can be read again
 	$effect(() => {
 		const line = vault.said;
 		if (!line) return;
+		untrack(() => show(line.text, line.kind));
+	});
+
+	// the clues end with the lockdown, and there is no chat during one
+	$effect(() => {
+		if (vault.deadline) {
+			open = false;
+			return;
+		}
 		untrack(() => {
-			messages.push({ from: 'peel', text: line.text });
-			pop(line.text);
-			void scroll();
+			if (toast?.kind === 'clue') toast = null;
 		});
 	});
 
@@ -168,22 +162,42 @@
 	</div>
 {/if}
 
+{#snippet words(text: string)}{#each text.split(/\*\*(.+?)\*\*/) as part, i (i)}{#if i % 2}<strong
+				class="text-theme"
+			>
+				{part}
+			</strong>{:else}{part}{/if}{/each}{/snippet}
+
 <div aria-live="polite">
-	{#if popup && !open}
+	{#if toast}
 		<div
 			class={[
 				'absolute flex w-72 max-w-[calc(100vw-2.5rem)] items-start gap-2 border-2 bg-surface p-3 font-mono text-xs leading-4.5 shadow-hard',
 				'right-0 bottom-17',
-				vault.deadline ? 'border-danger' : 'border-theme'
+				lockedDown ? 'border-danger' : 'border-theme'
 			]}
 		>
-			<button type="button" onclick={toggle} class="flex-1 text-left">
-				<span class="block font-bold text-theme">PEEL&gt;</span>
-				{popup}
-			</button>
-			<button type="button" onclick={() => (popup = '')} class="text-muted" aria-label="Dismiss">
-				<X class="size-3.5" />
-			</button>
+			{#if toast.kind === 'note'}
+				<button type="button" onclick={toggle} class="flex-1 text-left">
+					<span class="block font-bold text-theme">PEEL&gt;</span>
+					{@render words(toast.text)}
+				</button>
+			{:else}
+				<p class="flex-1">
+					<span class="block font-bold text-theme">PEEL&gt;</span>
+					{@render words(toast.text)}
+				</p>
+			{/if}
+			{#if toast.kind !== 'clue'}
+				<button
+					type="button"
+					onclick={() => (toast = null)}
+					class="text-muted"
+					aria-label="Dismiss"
+				>
+					<X class="size-3.5" />
+				</button>
+			{/if}
 		</div>
 	{/if}
 </div>
@@ -192,8 +206,9 @@
 	bind:this={button}
 	type="button"
 	onclick={toggle}
+	disabled={lockedDown}
 	class={[
-		'flex animate-appear items-center justify-center bg-theme text-bg shadow-hard [animation-delay:950ms] motion-reduce:animate-none',
+		'flex animate-appear items-center justify-center bg-theme text-bg shadow-hard [animation-delay:950ms] disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:animate-none',
 		'size-13.5'
 	]}
 	aria-label={open ? 'Close chat with Peel' : 'Chat with Peel'}

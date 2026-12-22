@@ -2,8 +2,9 @@
 	import Lock from '@lucide/svelte/icons/lock';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import X from '@lucide/svelte/icons/x';
+	import { untrack } from 'svelte';
 	import { vaultLines } from './peel-data.ts';
-	import { attempt, countdown, say, tries, vault } from './vault.svelte.ts';
+	import { attempt, clueAt, countdown, revealPassword, say, tries, vault } from './vault.svelte.ts';
 
 	// always mounted, so the lockdown carries on while the card is closed
 	let {
@@ -38,17 +39,21 @@
 	$effect(() => {
 		const { deadline } = vault;
 		if (!deadline) return;
-		const blurts = [{ at: 50, line: vaultLines.hint }];
+		const blurts = [
+			{ at: clueAt.hint, show: () => say(vaultLines.hint, 'clue') },
+			{ at: clueAt.reveal, show: revealPassword }
+		];
 		const tick = () => {
 			vault.remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-			if (blurts.length && vault.remaining <= blurts[0].at) say(blurts.shift()!.line);
+			if (blurts.length && vault.remaining <= blurts[0].at) blurts.shift()!.show();
 			if (!vault.remaining) {
 				clearInterval(timer);
 				onlockout();
 			}
 		};
 		const timer = setInterval(tick, 250);
-		tick();
+		// untracked: the first tick reads and writes `remaining`, which would re-run this effect and reset the clues
+		untrack(tick);
 		return () => clearInterval(timer);
 	});
 
@@ -103,7 +108,7 @@
 				type="button"
 				{@attach takeFocus}
 				onclick={() => (denied = false)}
-				class="mt-6 h-9 w-30 border border-[#4a4a4a] bg-line text-[13px]"
+				class="mt-6 h-9 w-30 border border-danger bg-line text-[13px] focus-visible:outline-danger"
 			>
 				[OK]
 			</button>

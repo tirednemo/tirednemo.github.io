@@ -9,42 +9,29 @@ export type Reply = {
 };
 
 // Peel believes the visitor is the Boss, so his answers talk to "you"
-export const greeting = "Boss! You're back! I guarded everything. What do you need?";
+export const greeting = "Boss! You're back! What do you need?";
 
-// the pop-ups: greetings only, jokes are for when they are asked for
-export function hello() {
-	const hour = new Date().getHours();
-	const time = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-	return `${time}, Boss! You're back!`;
-}
-
-export const checkIns = [
-	'Still here if you need me, Boss.',
-	'Hello again, Boss! Just saying hi.',
-	'Boss! I have been guarding very quietly. Did you notice?',
-	'Psst. Hi, Boss.'
-];
-
-// what he lets slip around the vault
+// what he lets slip around the vault; **bold** marks the words the visitor should notice
 export const vaultLines = {
 	// the first wrong try gets no remark
 	wrongTwice:
 		"What's wrong, Boss? Typo twice? Forgot the password? Wait... you are the Boss, right?",
 	lockdown:
-		"Impostor! Locking down the system NOW! ...Actually, go on, try to beat it. You don't even know the password is in a hidden file!",
+		"Impostor! Locking down the system NOW! ...Actually, go on, try to find it. You don't even know the password is in a **hidden file**!",
 	taunts: [
 		'Heh... Are you even trying?',
 		'Wow. Bold of you to keep guessing.',
 		'Is that your final answer? Because it is wrong. Again.',
-		'My grandmother types better passwords, and she is a toaster.',
 		'Keep going. The countdown is enjoying this.',
 		'Ooh, so close! Just kidding. Not even close.',
 		'Impostor, I have seen houseplants guess better.',
 		'Tick tock, impostor. Tick. Tock.'
 	],
-	hint: 'I must say, this is clever. No one will know to ls -a in the terminal.',
+	hint: 'I must say, this is clever. No one will know to **ls -a** in the terminal.',
+	reveal: (password: string) =>
+		`Are you done yet? Forget it. I'm kicking you out. Not that you'd ever type **${password}** in 5s.`,
 	welcomeBack:
-		'Oh, Boss! You remembered the password? I never doubted you. Rough day? Oh, you were testing if I guard properly!'
+		'Oh, Boss! You remembered the password? Oh, you were testing if I guard properly! I never doubted you.'
 };
 
 /** `wary` is the answer while Peel doubts that the visitor is the Boss */
@@ -84,11 +71,6 @@ export const questions: { ask: string; reply: Reply; wary: string }[] = [
 				{ label: 'GITHUB', href: links.github }
 			]
 		}
-	},
-	{
-		ask: "What's in the vault?",
-		wary: "As if I'd tell YOU. It's cameras. ...Forget I said cameras.",
-		reply: { text: 'Nothing you need to ask about, Boss. You already know. Right?' }
 	}
 ];
 
