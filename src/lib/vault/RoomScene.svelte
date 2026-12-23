@@ -20,7 +20,7 @@
 		view: View;
 	} = $props();
 
-	const { size } = useThrelte();
+	const { size, dpr, invalidate, renderer } = useThrelte();
 	const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const rad = THREE.MathUtils.degToRad;
 	const deg = THREE.MathUtils.radToDeg;
@@ -41,6 +41,8 @@
 	const start = performance.now();
 	const now = untrack(() => ({ yaw: view.yaw, pitch: view.pitch, fov: 70 }));
 	let blend = 0;
+	let up = false;
+	let fresh = true;
 
 	// walls nearest the diorama's camera are hidden outside, and all of them are up once inside
 	function walls(show: boolean) {
@@ -48,11 +50,59 @@
 		for (const [name, wall] of Object.entries(walls)) wall.visible = show || !hide.includes(name);
 		for (const object of hideAll) object.visible = show || !hideObjs.includes(object);
 		for (const object of outsideAll) object.visible = !show && outsideObjs.includes(object);
+		// what just left or came back changes the lamps and the shadows, which are only drawn when asked for
+		(room.scene.userData.refresh as ((inside: boolean) => void) | undefined)?.(show);
+		up = show;
 	}
 	$effect(() => {
 		void room;
 		untrack(() => walls(false));
+		fresh = true;
 	});
+
+	/** draw the room once with every wall up, so the GPU has it all before anyone steps in and the glide never waits */
+	function warmUp(camera: THREE.Camera) {
+		fresh = room.scene.userData.cold = false;
+		const culled: THREE.Object3D[] = [];
+		walls(true);
+		room.scene.traverse((o) => {
+			if (!o.frustumCulled) return;
+			o.frustumCulled = false;
+			culled.push(o);
+		});
+		renderer.render(room.scene, camera);
+		for (const o of culled) o.frustumCulled = true;
+		walls(false);
+		// a slow start says nothing about how the device keeps up afterwards
+		calm = performance.now() + 2000;
+	}
+
+	// full sharpness, unless the device can't even keep up with a room at rest. It is judged only at rest and by
+	// the typical frame, so a hiccup never blurs the picture
+	let quality = $state(1);
+	let calm = 0;
+	let gaps: number[] = [];
+	$effect(() => {
+		void $size;
+		const sharp = Math.min(devicePixelRatio, 2);
+		dpr.set(Math.max(sharp > 1 ? 1 : 0.7, sharp * quality));
+	});
+
+	function watch(now: number, gap: number) {
+		if (now < calm || gap > 500) return;
+		gaps.push(gap);
+		if (gaps.length < 20) return;
+		const typical = gaps.sort((a, b) => a - b)[10];
+		gaps = [];
+		if (typical > 45 && quality > 0.4) {
+			quality *= Math.max(0.6, Math.sqrt(33 / typical));
+			calm = now + 500;
+		}
+	}
+
+	// nothing in a room moves fast by itself, so 30 frames a second will do until the camera moves
+	let drawn = 0;
+	let moving = true;
 
 	// the vertical field of view that shows a comfortable width, then narrowed by zoom
 	function insideFov(aspect: number) {
@@ -61,11 +111,18 @@
 
 	// keep the whole diorama in view when the picture gets narrow
 	function outsideFov(aspect: number) {
-		return Math.min(60, Math.max(26, deg(2 * Math.atan((Math.tan(rad(13)) * 1.41) / aspect))));
+		return Math.min(80, Math.max(26, deg(2 * Math.atan((Math.tan(rad(13)) * 1.45) / aspect))));
 	}
 
-	useTask((delta) => {
+	function frame() {
 		if (!camera) return;
+		const time = performance.now();
+		const gap = time - drawn;
+		if (!moving && gap < 30) return;
+		if (moving) gaps = [];
+		else watch(time, gap);
+		drawn = time;
+		const delta = Math.min(gap / 1000, 0.25);
 		const { width, height } = size.current;
 		const aspect = width / height;
 		const step = Math.min(delta, 0.1);
@@ -76,11 +133,8 @@
 		// glide between the two views; the inside walls go up only once the camera is through them
 		const was = blend;
 		blend = reduce ? +inside : Math.min(1, Math.max(0, blend + (inside ? 1 : -1) * step * 0.7));
-		if (blend !== was) {
-			walls(inside && blend > 0.8);
-			const fill = room.scene.userData.fill as THREE.Light | undefined;
-			if (fill) fill.visible = inside && blend > 0.8;
-		}
+		const show = inside && blend > 0.8;
+		if (blend !== was && show !== up) walls(show);
 		const mix = blend * blend * (3 - 2 * blend);
 
 		let yaw = view.yaw;
@@ -95,7 +149,11 @@
 			if (width > 520) yaw += 9;
 		}
 		// turn the short way round
-		now.yaw += (((yaw - now.yaw + 540) % 360) - 180) * ease;
+		const turn = ((yaw - now.yaw + 540) % 360) - 180;
+		moving =
+			blend !== +inside ||
+			(blend > 0 && Math.abs(turn) + Math.abs(pitch - now.pitch) + Math.abs(fov - now.fov) > 0.05);
+		now.yaw += turn * ease;
 		now.pitch += (pitch - now.pitch) * ease;
 		now.fov += (fov - now.fov) * ease;
 
@@ -120,6 +178,8 @@
 		at.lerpVectors(home.at, insideAt, mix);
 		camera.lookAt(at);
 		camera.updateMatrixWorld();
+		// again when a model arrives late, as long as nobody is on the way in
+		if (fresh || (room.scene.userData.cold && !blend)) warmUp(camera);
 
 		const settled = blend > 0.95;
 		room.items.forEach((item, i) => {
@@ -130,7 +190,9 @@
 			mark.x = ((point.x + 1) / 2) * width;
 			mark.y = ((1 - point.y) / 2) * height;
 		});
-	});
+		invalidate();
+	}
+	useTask(frame, { autoInvalidate: false });
 </script>
 
 <T.PerspectiveCamera makeDefault near={0.1} far={100} bind:ref={camera} />

@@ -9,6 +9,7 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { NoToneMapping, PCFShadowMap } from 'three';
+	import { dhakaStamp, isNight } from '#lib/dhaka.ts';
 	import Static from '#lib/Static.svelte';
 	import { cams } from './cams.ts';
 	import FeedTile from './FeedTile.svelte';
@@ -18,8 +19,8 @@
 	let { index: first = 0 }: { index?: number } = $props();
 
 	let index = $state(untrack(() => first));
-	let rooms = $state.raw<Room[]>([]);
-	const room = $derived(rooms[index]);
+	let roomAt = $state.raw<(index: number) => Room>();
+	const room = $derived(roomAt?.(index) as Room);
 	let loaded = $state(false);
 	let failed = $state(false);
 	let active = $state.raw<Item | null>(null);
@@ -158,9 +159,7 @@
 		// three.js and the models only load once the vault is opened
 		void (async () => {
 			try {
-				const { buildRooms } = await import('./scenes.js');
-				const built = buildRooms();
-				rooms = built.rooms;
+				({ roomAt } = await import('./scenes.js'));
 				marks = room.items.map(() => ({ x: 0, y: 0, show: false }));
 				loaded = true;
 				await tick();
@@ -251,14 +250,23 @@
 	tabindex="-1"
 	onkeydown={keydown}
 	onkeyup={keyup}
-	class="relative min-h-0 flex-1 overflow-hidden bg-linear-to-b from-[#bfe6ff] to-[#fff4c4] font-mono outline-none"
+	class={[
+		'relative min-h-0 flex-1 overflow-hidden bg-linear-to-b font-mono outline-none',
+		isNight() ? 'from-[#0b1030] to-[#2f3f75]' : 'from-[#bfe6ff] to-[#fff4c4]'
+	]}
 	bind:clientWidth={boxWidth}
 	bind:clientHeight={boxHeight}
 >
 	{#if loaded && room}
 		<!-- the room was tuned for three r128, so no colour management or tone mapping -->
 		<div class="absolute inset-0">
-			<Canvas shadows={PCFShadowMap} colorManagementEnabled={false} toneMapping={NoToneMapping}>
+			<!-- RoomScene decides when to draw, and how sharply -->
+			<Canvas
+				renderMode="on-demand"
+				shadows={PCFShadowMap}
+				colorManagementEnabled={false}
+				toneMapping={NoToneMapping}
+			>
 				<RoomScene {room} {inside} {active} {marks} {view} />
 			</Canvas>
 		</div>
@@ -347,7 +355,7 @@
 			class="pointer-events-none absolute top-2.5 right-3 flex gap-3 bg-bg/85 px-2 py-1 text-[11px] font-bold text-white"
 		>
 			<span class="text-danger">● REC</span>
-			<span>{time.toLocaleTimeString('en-GB')}</span>
+			<span>{dhakaStamp(time)}</span>
 		</div>
 
 		{#if sidebar && !active}

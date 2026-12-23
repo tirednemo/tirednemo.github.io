@@ -35,4 +35,5 @@ export type View = { yaw: number; pitch: number; zoom: number };
 
 export type Mark = { x: number; y: number; show: boolean };
 
-export function buildRooms(): { rooms: Room[] };
+/** the room a camera looks into, built the first time it is asked for */
+export function roomAt(index: number): Room;

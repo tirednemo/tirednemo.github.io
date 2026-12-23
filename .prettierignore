@@ -8,5 +8,7 @@ bun.lockb
 # Miscellaneous
 /static/
 
-# ported prototype scene code, kept dense
+# scene-building code, kept dense
 /src/lib/vault/scenes.js
+/src/lib/vault/kit.js
+/src/lib/vault/views.js

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isNight } from '#lib/dhaka.ts';
 	import Static from '#lib/Static.svelte';
 	import type { Cam } from './cams.ts';
 
@@ -30,7 +31,11 @@
 {#snippet feed()}
 	{#if cam.image}
 		<!-- a still of the room, with a faint flicker so it reads as live -->
-		<img src={cam.image} alt="" class="absolute inset-0 size-full object-cover" />
+		<img
+			src={isNight() ? (cam.night ?? cam.image) : cam.image}
+			alt=""
+			class="absolute inset-0 size-full object-cover"
+		/>
 		<Static class="opacity-[0.14] mix-blend-screen" />
 		<span class="absolute inset-0 scanlines opacity-40"></span>
 	{:else}
