@@ -10,9 +10,9 @@ export const cams: Cam[] = [
 	{ name: 'STUDIO', image: 'studio', at: ['sleep', 'phone', 'ukulele'] }
 ];
 
-/** the tile's picture for this moment, like /vault/studio-phone-night.jpg */
+/** the tile's picture for this moment, like /vault/studio-phone-night.webp */
 export function still({ image, at }: Cam, date: Date) {
 	const now = dhakaNow(date);
 	const doing = activityNow(now);
-	return `/vault/${image}${at?.includes(doing) ? `-${doing}` : ''}${isNight(now) ? '-night' : ''}.jpg`;
+	return `/vault/${image}${at?.includes(doing) ? `-${doing}` : ''}${isNight(now) ? '-night' : ''}.webp`;
 }

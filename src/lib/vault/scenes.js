@@ -492,7 +492,7 @@ THREE.ColorManagement.enabled = false;
     const steg = new THREE.Group(); S.add(steg);
     const paper = new THREE.Group(); paper.position.set(-RX + .04, 0, 0); paper.rotation.y = Math.PI / 2; S.add(paper);
     const photo = url => { const t = new THREE.TextureLoader().load(url); t.anisotropy = 8; return t; };
-    box(1.14, .84, .05, mat(0xd9a531, { metalness: .4, roughness: .35 }), -1.0, 2.5, .03, paper); plane(1.04, .74, new THREE.MeshBasicMaterial({ map: photo('/vault/best-paper.jpg') }), -1.0, 2.5, .06, paper).castShadow = false;
+    box(1.14, .84, .05, mat(0xd9a531, { metalness: .4, roughness: .35 }), -1.0, 2.5, .03, paper); plane(1.04, .74, new THREE.MeshBasicMaterial({ map: photo('/vault/best-paper.webp') }), -1.0, 2.5, .06, paper).castShadow = false;
     const posterT = canvasTex(300, 400, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#2b3140'; g.fillRect(0, 0, w, 96); g.fillStyle = '#ffd23f'; g.font = '800 17px Arial'; g.textAlign = 'left';
       ['A Degradation-Aware', 'Framework for Robust HiNet:', 'Enhancing Invertible Neural', 'Network-Based Steganography'].forEach((t, i) => g.fillText(t, 14, 24 + i * 21));
       g.translate(0, 96); g.scale(1, (h - 96) / (h - 54)); g.translate(0, -54);
@@ -588,7 +588,7 @@ THREE.ColorManagement.enabled = false;
 
     /* ---------- left wall: whiteboard + printer cabinet (back), corkboard (middle) ---------- */
     const wb = new THREE.Group(); wb.position.set(-RX + .04, 0, -2.5); wb.rotation.y = Math.PI / 2; S.add(wb);
-    box(2.62, 1.19, .05, mat(0xd8dce4), 0, 2.45, 0, wb); plane(2.5, 1.07, new THREE.MeshBasicMaterial({ map: photo('/vault/flow.jpg') }), 0, 2.45, .03, wb).castShadow = false;
+    box(2.62, 1.19, .05, mat(0xd8dce4), 0, 2.45, 0, wb); plane(2.5, 1.07, new THREE.MeshBasicMaterial({ map: photo('/vault/flow.webp') }), 0, 2.45, .03, wb).castShadow = false;
     box(2.4, .05, .1, mat(0xd8dce4), 0, 1.83, .05, wb); [[-.6, 0xe8463a], [-.45, 0x3f7be0], [-.3, 0x2f9a4a]].forEach(([x, c]) => { const mk = cyl(.012, .012, .12, mat(c), x, 1.87, .06, wb); mk.rotation.z = Math.PI / 2; });
     // printer on a low steel cabinet beneath the whiteboard
     const cab = new THREE.Group(); cab.position.set(-RX + .38, 0, -2.3); S.add(cab);
@@ -663,7 +663,7 @@ THREE.ColorManagement.enabled = false;
       archFrame(AW, AH, .12, terracotta, x, AY, .008, G);
       box(.05, AH + AW * 1.4, .04, mat(0xfffaf0), x, AY + (AH + AW * 1.4) / 2, -.1, G); box(AW * 2, .04, .04, mat(0xfffaf0), x, AY + AH * .62, -.1, G);
       box(1.5, .1, .42, cream, x, AY - .05, .21, G); });
-    box(1.14, .84, .05, mat(0xd9a531, { metalness: .4, roughness: .35 }), -3.35, 2.5, .03, G); plane(1.04, .74, new THREE.MeshBasicMaterial({ map: photo('/vault/degree.jpg') }), -3.35, 2.5, .06, G).castShadow = false;
+    box(1.14, .84, .05, mat(0xd9a531, { metalness: .4, roughness: .35 }), -3.35, 2.5, .03, G); plane(1.04, .74, new THREE.MeshBasicMaterial({ map: photo('/vault/degree.webp') }), -3.35, 2.5, .06, G).castShadow = false;
     // the rainy campus: a painted view behind each wall's openings
     place(campusView(night, 4.6, 2.7), .2, 2.2, -RZ - .26); place(campusView(night, 4.2, 2.7, .21), -.3, 2.2, -.26, G);
     if (!night) lampLight(0xffe6c4, 1.1, 5, .2, 2.0, 1.3);
