@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Mail from '@lucide/svelte/icons/mail';
-	import { links } from '#lib/links.ts';
+	import { links } from '#lib/shared/links.ts';
 
 	// Lucide ships no brand logos, so these two are drawn in its outline style
 	const brands = [

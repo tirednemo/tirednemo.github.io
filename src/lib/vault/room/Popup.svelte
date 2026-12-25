@@ -2,18 +2,18 @@
 	import Trophy from '@lucide/svelte/icons/trophy';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
-	import type { Item } from './scenes.js';
+	import type { Item } from '#lib/vault/scenes/index.js';
 
 	let {
 		item,
 		back,
-		style = '',
+		style,
 		focus = $bindable()
-	}: { item: Item; back: () => void; style?: string; focus?: HTMLButtonElement } = $props();
+	}: { item: Item; back: () => void; style: string; focus?: HTMLButtonElement } = $props();
 
 	const ink = 'text-[#5a4632]';
 	const pill =
-		'inline-flex items-center gap-1 rounded-full px-4 py-1.5 text-xs font-extrabold select-none';
+		'inline-flex items-center gap-1 rounded-full px-4 py-1.5 text-xs font-extrabold select-none pointer-coarse:py-2.5';
 </script>
 
 {#snippet leave(label = 'Back to room')}
@@ -45,7 +45,7 @@
 	role="dialog"
 	aria-label={item.title}
 	{style}
-	class="absolute w-72 max-w-[calc(100%-1.5rem)] max-sm:top-16 max-sm:left-3 {ink}"
+	class="absolute w-72 max-w-[calc(100%-1.5rem)] {ink}"
 >
 	{#if item.kind === 'bubble'}
 		<div class="relative pt-3">
@@ -63,7 +63,7 @@
 						type="button"
 						onclick={back}
 						aria-label="Back to room"
-						class="ml-auto text-xl leading-none text-[#e0a800] hover:text-[#5a4632]"
+						class="hit relative ml-auto text-xl leading-none text-[#e0a800] hover:text-[#5a4632]"
 					>
 						▼
 					</button>

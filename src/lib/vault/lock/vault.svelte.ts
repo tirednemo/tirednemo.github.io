@@ -1,6 +1,6 @@
-import { files } from './apps/terminal-data.ts';
-import { vaultLines } from './peel-data.ts';
-import { play } from './sound.svelte.ts';
+import { files } from '#lib/apps/terminal-data.ts';
+import { vaultLines } from '#lib/peel-data.ts';
+import { play } from '#lib/shared/sound.svelte.ts';
 
 const password = files['.password'][0];
 /** wrong tries before the lockdown */

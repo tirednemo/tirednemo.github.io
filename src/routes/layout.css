@@ -3,6 +3,31 @@
 @import '@fontsource-variable/jetbrains-mono';
 @import '@fontsource-variable/space-grotesk';
 
+/* a phone either way up, where an open window takes the whole screen. The same limits as isSmall() */
+@custom-variant small {
+	@media (max-width: 39.99rem), (max-height: 29.99rem) {
+		@slot;
+	}
+}
+/* everything else */
+@custom-variant roomy {
+	@media (min-width: 40rem) and (min-height: 30rem) {
+		@slot;
+	}
+}
+/* a phone on its side */
+@custom-variant short {
+	@media (max-height: 29.99rem) {
+		@slot;
+	}
+}
+/* too low for one column of desktop icons, like most laptops */
+@custom-variant two-columns {
+	@media (max-height: 48.99rem) {
+		@slot;
+	}
+}
+
 @theme {
 	--font-heading: 'Syne Variable', sans-serif;
 	--font-body: 'Space Grotesk Variable', sans-serif;
@@ -103,7 +128,25 @@
 
 /* full-page terminal, for boot and errors */
 @utility terminal-screen {
-	@apply min-h-screen bg-screen px-4 pt-4 pb-20 font-mono text-[13px] leading-snug text-soft;
+	@apply min-h-dvh bg-screen px-4 pt-4 pb-20 font-mono text-[13px] leading-snug text-soft;
+}
+
+/* a small icon that is easy to hit: the area around it counts too. The element itself must be positioned */
+@utility hit {
+	&::after {
+		content: '';
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: max(100%, 1.75rem);
+		height: max(100%, 1.75rem);
+		transform: translate(-50%, -50%);
+
+		@media (pointer: coarse) {
+			width: max(100%, 2.25rem);
+			height: max(100%, var(--hit-height, 2.75rem));
+		}
+	}
 }
 
 /* a tool or skill tag */

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import type { Activity } from '../dhaka.ts';
+import type { Activity } from '#lib/shared/dhaka.ts';
 
 const loader = new GLTFLoader();
 
@@ -20,7 +20,7 @@ export function chibi(
 	holder.position.copy(at);
 	holder.rotation.y = turn;
 	parent.add(holder);
-	void bring(holder, pose).then((scene) => {
+	void bring(holder, `me-${pose}`).then((scene) => {
 		const hold = scene?.getObjectByName('hold');
 		if (hold) ready?.(hold);
 	});
@@ -31,11 +31,11 @@ export type Colleague =
 	| 'mate-a'
 	| 'mate-b'
 	| 'supervisor'
-	| 'office-phone'
-	| 'office-back'
-	| 'office-server'
-	| 'office-laptop'
-	| 'office-board';
+	| 'colleague-phone'
+	| 'colleague-laptop'
+	| 'colleague-desk'
+	| 'colleague-notes'
+	| 'colleague-board';
 
 /**
  * someone else, turned `turn` radians from +z; `at` is the feet of the IUT people and the hips of the office ones,

@@ -3,7 +3,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import { tick, untrack } from 'svelte';
 	import { greeting, joke, questions, type Reply } from './peel-data.ts';
-	import { trust, vault, type Remark } from './vault.svelte.ts';
+	import { trust, vault, type Remark } from '#lib/vault/lock/vault.svelte.ts';
 
 	let { onlaunch }: { onlaunch: (label: string) => void } = $props();
 

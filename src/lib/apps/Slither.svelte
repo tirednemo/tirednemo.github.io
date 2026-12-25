@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { isMobile } from '#lib/mobile.svelte.ts';
+	import { isMobile } from '#lib/shared/screen.svelte.ts';
 	import Arcade from './Arcade.svelte';
 	import { beep, notForGame, readBest, saveBest, upright } from './arcade.ts';
 

@@ -1,4 +1,4 @@
-import { sound } from '#lib/sound.svelte.ts';
+import { sound } from '#lib/shared/sound.svelte.ts';
 
 /** what a sparkle can sound like. The recordings live in static/sounds/vault, with their sources in CREDITS.md */
 const effects = {

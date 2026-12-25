@@ -1,5 +1,5 @@
-import { isMobile } from '#lib/mobile.svelte.ts';
-import { sound } from '#lib/sound.svelte.ts';
+import { isMobile } from '#lib/shared/screen.svelte.ts';
+import { sound } from '#lib/shared/sound.svelte.ts';
 
 /** a phone held upright, where a tall board fills the screen better than a wide one */
 export const upright = () => isMobile() && innerHeight > innerWidth;

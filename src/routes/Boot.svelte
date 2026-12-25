@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Cursor from '#lib/Cursor.svelte';
-	import { isMobile } from '#lib/mobile.svelte.ts';
+	import { isMobile } from '#lib/shared/screen.svelte.ts';
 	import Prompt from '#lib/Prompt.svelte';
 	import { bootLines } from './boot-lines';
 

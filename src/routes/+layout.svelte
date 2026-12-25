@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { startAnalytics } from '#lib/analytics.ts';
+	import { startAnalytics } from '#lib/shared/analytics.ts';
 	import { onMount } from 'svelte';
 	import type { LayoutProps } from './$types';
 	import './layout.css';

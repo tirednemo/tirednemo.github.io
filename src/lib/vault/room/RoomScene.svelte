@@ -2,7 +2,7 @@
 	import { T, useTask, useThrelte } from '@threlte/core';
 	import { untrack } from 'svelte';
 	import * as THREE from 'three';
-	import type { Arrow, Item, Mark, Room, View } from './scenes.js';
+	import type { Arrow, Item, Mark, Room, View } from '#lib/vault/scenes/index.js';
 
 	let {
 		room,

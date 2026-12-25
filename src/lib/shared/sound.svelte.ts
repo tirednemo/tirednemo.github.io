@@ -1,22 +1,22 @@
-type Sound = 'locked' | 'startup';
+import { recall, remember } from './storage.ts';
 
-const inBrowser = typeof window !== 'undefined';
+type Sound = 'locked' | 'startup';
 
 // remembered between visits, and muted until the visitor says otherwise, since the link is often opened at work
 export const sound = $state({
-	muted: !inBrowser || localStorage.getItem('muted') !== 'false',
+	muted: recall('muted') !== 'false',
 	/** 0 to 1, for the vault's ambient and effects */
-	volume: inBrowser ? Number(localStorage.getItem('volume') ?? 0.5) : 0.5
+	volume: Number(recall('volume') ?? 0.5)
 });
 
 export function toggleMute() {
 	sound.muted = !sound.muted;
-	localStorage.setItem('muted', String(sound.muted));
+	remember('muted', sound.muted);
 }
 
 export function setVolume(volume: number) {
 	sound.volume = volume;
-	localStorage.setItem('volume', String(volume));
+	remember('volume', volume);
 }
 
 export function play(name: Sound) {

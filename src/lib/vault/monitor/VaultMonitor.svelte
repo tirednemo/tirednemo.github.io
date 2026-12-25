@@ -1,25 +1,33 @@
 <script lang="ts">
 	import { onMount, type Component } from 'svelte';
-	import { cams } from '#lib/vault/cams.ts';
-	import FeedTile from '#lib/vault/FeedTile.svelte';
+	import { cams } from './cams.ts';
+	import FeedTile from './FeedTile.svelte';
 
-	// the 3D part is a separate chunk, fetched on the first click
-	let RoomView = $state.raw<Component>();
-	let opening = $state(false);
+	let RoomView = $state.raw<Component<{ index: number }>>();
+	let connecting = $state(false);
 	let camera = $state(0);
 	let time = $state(new Date());
 
+	// the 3D part is a chunk of its own
+	const loadRoom = () => import('#lib/vault/room/RoomView.svelte');
+
 	onMount(() => {
+		// whoever got this far is about to open a camera, so fetch it all while they choose
+		void Promise.all([loadRoom(), import('#lib/vault/scenes/index.js')]).catch(() => {});
 		const clock = setInterval(() => (time = new Date()), 1000);
 		return () => clearInterval(clock);
 	});
 
 	async function open(i: number) {
-		if (opening) return;
-		opening = true;
+		if (connecting) return;
+		connecting = true;
 		camera = i;
-		RoomView = (await import('#lib/vault/RoomView.svelte')).default;
-		opening = false;
+		try {
+			RoomView = (await loadRoom()).default;
+		} catch {
+			// still on the monitor, so another click tries again
+		}
+		connecting = false;
 	}
 </script>
 
@@ -33,7 +41,7 @@
 					{cam}
 					{time}
 					index={i}
-					busy={opening}
+					busy={connecting}
 					onclick={cam.image ? () => open(i) : undefined}
 				/>
 			{/each}

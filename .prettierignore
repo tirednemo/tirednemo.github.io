@@ -9,6 +9,7 @@ bun.lockb
 /static/
 
 # scene-building code, kept dense
-/src/lib/vault/scenes.js
-/src/lib/vault/kit.js
-/src/lib/vault/views.js
+/src/lib/vault/scenes/*.js
+
+# notes, not code
+/CLAUDE.md

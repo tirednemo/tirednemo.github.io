@@ -7,8 +7,8 @@
 <script lang="ts" generics="T extends MenuItem">
 	import Grip from '@lucide/svelte/icons/grip';
 	import SocialLinks from '#lib/SocialLinks.svelte';
-	import { dhakaClock } from '#lib/dhaka.ts';
-	import { trust } from '#lib/vault.svelte.ts';
+	import { dhakaClock } from '#lib/shared/dhaka.ts';
+	import { trust } from '#lib/vault/lock/vault.svelte.ts';
 
 	let { apps, games, onlaunch }: { apps: T[]; games: T[]; onlaunch: (app: T) => void } = $props();
 

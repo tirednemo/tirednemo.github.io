@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { links } from '#lib/links.ts';
+	import { links } from '#lib/shared/links.ts';
 	import { facts, stack, story } from './about-data.ts';
 
 	const button = 'flex h-10 w-36.5 items-center justify-center text-[13px] font-bold shadow-hard';

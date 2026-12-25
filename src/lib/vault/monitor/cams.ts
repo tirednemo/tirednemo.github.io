@@ -1,4 +1,4 @@
-import { activityNow, dhakaNow, isNight, type Activity } from '../dhaka.ts';
+import { activityNow, dhakaNow, isNight, type Activity } from '#lib/shared/dhaka.ts';
 
 /** a camera with a built room has stills for its tile: `at` lists what it can catch her doing, one still for each */
 export type Cam = { name: string; image?: string; at?: Activity[] };

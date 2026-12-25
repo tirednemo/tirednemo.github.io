@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import type { Effect } from './audio.ts';
+import type { Effect } from '#lib/vault/room/audio.ts';
 
 export type Item = {
 	title: string;

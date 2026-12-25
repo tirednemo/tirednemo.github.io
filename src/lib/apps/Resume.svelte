@@ -1,8 +1,8 @@
 <script lang="ts">
 	import Download from '@lucide/svelte/icons/download';
 	import { onMount } from 'svelte';
-	import { links } from '#lib/links.ts';
-	import { isMobile } from '#lib/mobile.svelte.ts';
+	import { links } from '#lib/shared/links.ts';
+	import { isMobile } from '#lib/shared/screen.svelte.ts';
 	import { awards, education, experience, profile, skills } from './resume-data.ts';
 
 	const menu = ['FILE', 'EDIT', 'VIEW', 'SEARCH', 'FORMAT'];

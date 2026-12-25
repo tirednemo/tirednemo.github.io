@@ -4,8 +4,8 @@
 	import Power from '@lucide/svelte/icons/power';
 	import Volume from '@lucide/svelte/icons/volume-2';
 	import VolumeOff from '@lucide/svelte/icons/volume-x';
-	import { sound, toggleMute } from '#lib/sound.svelte.ts';
-	import { countdown, vault } from '#lib/vault.svelte.ts';
+	import { sound, toggleMute } from '#lib/shared/sound.svelte.ts';
+	import { countdown, vault } from '#lib/vault/lock/vault.svelte.ts';
 </script>
 
 <header

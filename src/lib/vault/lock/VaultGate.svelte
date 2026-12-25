@@ -3,7 +3,8 @@
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import X from '@lucide/svelte/icons/x';
 	import { untrack } from 'svelte';
-	import { vaultLines } from './peel-data.ts';
+	import { vaultLines } from '#lib/peel-data.ts';
+	import { isMobile } from '#lib/shared/screen.svelte.ts';
 	import { attempt, clueAt, countdown, revealPassword, say, tries, vault } from './vault.svelte.ts';
 
 	// always mounted, so the lockdown carries on while the card is closed
@@ -61,7 +62,7 @@
 
 	// no autofocus on touch screens, where it would raise the keyboard
 	const focus = (field: HTMLInputElement) => {
-		if (matchMedia('(pointer: fine)').matches) field.focus();
+		if (!isMobile()) field.focus();
 	};
 </script>
 
@@ -78,14 +79,14 @@
 		tabindex="-1"
 		onkeydown={(e) => e.key === 'Escape' && onclose()}
 		class={[
-			'absolute top-28 left-1/2 z-10 flex w-105 max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-col items-center border-2 bg-surface px-6 py-6 font-mono shadow-hard sm:top-1/2 sm:-translate-y-1/2 sm:px-14',
+			'absolute top-28 left-1/2 z-10 flex w-105 max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-col items-center border-2 bg-surface px-6 py-6 font-mono shadow-hard sm:px-14 roomy:top-1/2 roomy:-translate-y-1/2 short:top-2 short:left-3 short:w-80 short:translate-x-0 short:px-8 short:py-4',
 			denied ? 'border-danger' : 'border-theme'
 		]}
 	>
 		<button
 			type="button"
 			onclick={onclose}
-			class="absolute top-2 right-2 text-muted"
+			class="hit absolute top-3 right-3 text-muted hover:text-white"
 			aria-label="Close vault"
 		>
 			<X class="size-4" />
@@ -108,7 +109,7 @@
 				type="button"
 				{@attach takeFocus}
 				onclick={() => (denied = false)}
-				class="mt-6 h-9 w-30 border border-danger bg-line text-[13px] focus-visible:outline-danger"
+				class="mt-6 h-9 w-30 border border-danger bg-line text-[13px] hover:bg-danger hover:text-bg focus-visible:outline-danger pointer-coarse:h-10"
 			>
 				[OK]
 			</button>
@@ -129,7 +130,10 @@
 					autocapitalize="off"
 					spellcheck="false"
 				/>
-				<button type="submit" class="mt-4 h-8 w-full bg-theme text-[13px] font-bold text-bg">
+				<button
+					type="submit"
+					class="mt-4 h-8 w-full bg-theme text-[13px] font-bold text-bg hover:bg-white pointer-coarse:h-10"
+				>
 					SUBMIT
 				</button>
 			</form>

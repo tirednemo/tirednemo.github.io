@@ -1,6 +1,6 @@
 // @ts-nocheck
 // The vault's building kit: soft-edged shapes, cloth, plants, window views, contact shadows, and the pass that
-// merges a finished room into a few meshes. Kept dense and untyped like scenes.js, which is its only user.
+// merges a finished room into a few meshes. Kept dense and untyped like the rooms, which are its only users.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -164,7 +164,7 @@ export function broadleaf(n = 11, height = 1.2, { base = 0x2a6a3a, tip = 0x5fae5
 
 /** leaves along a curve, for a climber or a trailing plant */
 export function trail(curve, n, size, { base = 0x3b7f3c, tip = 0x86c95c, flower, thick = .012 } = {}) {
-  const parts = [painted(new THREE.TubeGeometry(curve, 40, thick, 5), 0x4f7a3a)], petal = new THREE.SphereGeometry(.5, 6, 4);
+  const parts = [painted(new THREE.TubeGeometry(curve, 40, thick, 5), 0x4f7a3a)];
   for (let k = 0; k < n; k++) { const p = curve.getPoint((k + .5) / n);
     parts.push(leaf(size * rnd(.8, 1.2), size * .7, .5, base, tip).applyMatrix4(M4(p, new THREE.Euler(rnd(.5, 1.5), rnd(0, 6.3), 0, 'YXZ'))));
     if (flower && k % 3 === 0) for (let q = 0; q < 6; q++) { const a = q * 1.05 + k, d = V3(Math.cos(a), -.5, Math.sin(a)), at = p.clone().add(V3(Math.cos(a) * size * .3, -size * (.25 + (q % 3) * .22), Math.sin(a) * size * .3 + .03)); parts.push(...blossom(at, d, size * .19, 5, flower[(k / 3 + q) % flower.length | 0], null, { round: .45, cup: .15 })); } }

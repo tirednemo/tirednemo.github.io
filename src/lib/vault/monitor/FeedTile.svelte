@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Static from '#lib/Static.svelte';
+	import Static from '#lib/ui/Static.svelte';
 	import { still, type Cam } from './cams.ts';
 
 	let {
@@ -47,18 +47,15 @@
 {/snippet}
 
 {#if onclick}
-	<button
-		type="button"
-		{onclick}
-		disabled={busy}
-		aria-label="Open {label}"
-		aria-current={current}
-		class={tile}
-	>
+	<button type="button" {onclick} disabled={busy} aria-current={current} class={tile}>
 		{@render feed()}
 		{#if !compact}
 			<span
-				class="relative bg-black/70 px-2 py-1 font-bold text-theme opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
+				class={[
+					'relative bg-black/70 px-2 py-1 font-bold text-theme group-hover:opacity-100 group-focus-visible:opacity-100',
+					// there is no hovering on a touch screen, so there it only says that something is happening
+					!busy && 'opacity-0'
+				]}
 			>
 				{busy ? 'CONNECTING...' : 'CLICK TO OPEN'}
 			</span>

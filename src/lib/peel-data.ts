@@ -1,5 +1,5 @@
 import { stack } from './apps/about-data.ts';
-import { links } from './links.ts';
+import { links } from '#lib/shared/links.ts';
 
 export type Reply = {
 	text: string;
