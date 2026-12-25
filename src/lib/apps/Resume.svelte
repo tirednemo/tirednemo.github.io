@@ -1,9 +1,22 @@
 <script lang="ts">
+	import Download from '@lucide/svelte/icons/download';
+	import { onMount } from 'svelte';
+	import { links } from '#lib/links.ts';
+	import { isMobile } from '#lib/mobile.svelte.ts';
 	import { awards, education, experience, profile, skills } from './resume-data.ts';
 
 	const menu = ['FILE', 'EDIT', 'VIEW', 'SEARCH', 'FORMAT'];
 	// the light strips above and below the text
 	const bar = 'flex flex-none items-center bg-[#e6e6e6] font-bold text-[#333333]';
+
+	let article: HTMLElement;
+
+	// the caret waits blinking at the start, like a freshly opened file; on a phone that would raise the keyboard
+	onMount(() => {
+		if (isMobile()) return;
+		article.focus({ preventScroll: true });
+		getSelection()?.collapse(article, 0);
+	});
 </script>
 
 {#snippet heading(text: string)}
@@ -25,10 +38,22 @@
 	</ul>
 {/snippet}
 
-<div class={[bar, 'h-7.5 gap-6 px-4 text-[11px]']} aria-hidden="true">
-	{#each menu as item (item)}
-		<span>{item}</span>
-	{/each}
+<div class={[bar, 'h-7.5 gap-6 px-4 text-[11px]']}>
+	<div class="flex gap-6" aria-hidden="true">
+		{#each menu as item (item)}
+			<span>{item}</span>
+		{/each}
+	</div>
+	<!-- the typing in the window is only for fun: this saves the real resume -->
+	<a
+		href={links.resume}
+		download="Umme_Tasnim_Hasan_Resume.pdf"
+		rel="external"
+		class="ml-auto flex items-center gap-1.5 bg-theme px-2.5 py-1 text-bg hover:bg-bg hover:text-theme focus-visible:bg-bg focus-visible:text-theme"
+	>
+		<Download class="size-3" />
+		SAVE
+	</a>
 </div>
 
 <div class="@container window-body bg-bg font-mono">
@@ -44,7 +69,13 @@
 			</div>
 		</div>
 
-		<article class="min-w-0 flex-1 p-6 text-[12.5px] text-soft">
+		<article
+			bind:this={article}
+			contenteditable="plaintext-only"
+			spellcheck="false"
+			aria-label="Resume text, editable"
+			class="min-w-0 flex-1 p-6 text-[12.5px] text-soft caret-theme outline-none"
+		>
 			<h3 class="text-xl font-bold tracking-[0.5px] text-white"># UMME TASNIM HASAN</h3>
 			<p class="mt-3 text-sm font-bold tracking-[2px] text-theme">&gt;&gt; FULL STACK ENGINEER</p>
 			<p class="mt-4 leading-relaxed">{profile}</p>

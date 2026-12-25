@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Cursor from '#lib/Cursor.svelte';
+	import { isMobile } from '#lib/mobile.svelte.ts';
 	import Prompt from '#lib/Prompt.svelte';
 	import { bootLines } from './boot-lines';
 
@@ -106,7 +107,7 @@
 		{/if}
 
 		{#if step === READY_STEP}
-			<p class="mt-4 text-[#6b6b62]">press ENTER or tap</p>
+			<p class="mt-4 text-[#6b6b62]">{isMobile() ? 'tap to continue' : 'press ENTER'}</p>
 		{/if}
 	{/if}
 
