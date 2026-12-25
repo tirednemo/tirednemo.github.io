@@ -5,6 +5,8 @@
 	import Projects from '#lib/apps/Projects.svelte';
 	import ProjectViewer from '#lib/apps/ProjectViewer.svelte';
 	import Resume from '#lib/apps/Resume.svelte';
+	import Slither from '#lib/apps/Slither.svelte';
+	import Smash from '#lib/apps/Smash.svelte';
 	import Terminal from '#lib/apps/Terminal.svelte';
 	import Trophy from '#lib/apps/Trophy.svelte';
 	import VaultMonitor from '#lib/apps/VaultMonitor.svelte';
@@ -18,12 +20,14 @@
 	import { play } from '#lib/sound.svelte.ts';
 	import { resetVault, vault } from '#lib/vault.svelte.ts';
 	import type { LucideIcon } from '@lucide/svelte';
+	import BrickWall from '@lucide/svelte/icons/brick-wall';
 	import FileText from '@lucide/svelte/icons/file-text';
 	import FolderOpen from '@lucide/svelte/icons/folder-open';
 	import ShieldKeyhole from '@lucide/svelte/icons/shield-keyhole';
 	import SquareTerminal from '@lucide/svelte/icons/square-terminal';
 	import TrophyIcon from '@lucide/svelte/icons/trophy';
 	import User from '@lucide/svelte/icons/user';
+	import Worm from '@lucide/svelte/icons/worm';
 	import Wrench from '@lucide/svelte/icons/wrench';
 	import { onMount, type Component } from 'svelte';
 	import { fade } from 'svelte/transition';
@@ -71,6 +75,12 @@
 		}
 	];
 
+	// only in the start menu, not on the desktop
+	const games: App[] = [
+		{ label: 'SLITHER.EXE', icon: Worm, content: Slither, subtitle: 'ARCADE' },
+		{ label: 'SMASH.EXE', icon: BrickWall, content: Smash, subtitle: 'ARCADE' }
+	];
+
 	let { onshutdown }: { onshutdown: () => void } = $props();
 	let shuttingDown = $state(false);
 
@@ -94,6 +104,12 @@
 		content: VaultMonitor,
 		subtitle: 'SECURITY_MONITOR'
 	};
+
+	const menuApps = $derived(
+		apps.map((app) =>
+			app.onclick === openVault && vault.unlocked ? { ...app, badge: undefined } : app
+		)
+	);
 
 	function openVault() {
 		if (vault.unlocked) openApp = monitor;
@@ -132,7 +148,7 @@
 					label={app.label}
 					icon={app.icon}
 					dir={app.dir}
-					badge={app.onclick === openVault && vault.unlocked ? undefined : app.badge}
+					badge={menuApps[i].badge}
 					onclick={() => launch(app)}
 				/>
 			</div>
@@ -140,10 +156,17 @@
 
 		<!-- above the windows, which come later in the page -->
 		<!-- hidden, not removed, while a window is maximized, so the chat is kept -->
-		<div class={['absolute right-5 bottom-5 z-20', layout.maximized > 0 && 'hidden']}>
+		<!-- on a small screen it would cover the corner of a game's board, so it steps aside there too -->
+		<div
+			class={[
+				'absolute right-5 bottom-5 z-20',
+				layout.maximized > 0 && 'hidden',
+				games.some((game) => game.label === openApp?.label) && 'max-sm:hidden'
+			]}
+		>
 			<Peel
 				onlaunch={(label) => {
-					const app = apps.find((candidate) => candidate.label === label);
+					const app = [...apps, ...games].find((candidate) => candidate.label === label);
 					if (app) launch(app);
 				}}
 			/>
@@ -184,5 +207,5 @@
 		/>
 	</main>
 
-	<Taskbar />
+	<Taskbar apps={menuApps} {games} onlaunch={launch} />
 </div>
