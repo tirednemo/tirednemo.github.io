@@ -1,4 +1,4 @@
-/** localStorage throws when the browser blocks site data, and then nothing is remembered but everything still works */
+/** localStorage throws when the browser blocks site data */
 export function recall(key: string) {
 	try {
 		return localStorage.getItem(key);

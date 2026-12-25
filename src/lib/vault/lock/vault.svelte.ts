@@ -1,27 +1,24 @@
-import { files } from '#lib/apps/terminal-data.ts';
-import { vaultLines } from '#lib/peel-data.ts';
+import { files } from '#lib/apps/terminal/terminal-data.ts';
+import { vaultLines } from '#lib/peel/peel-data.ts';
 import { play } from '#lib/shared/sound.svelte.ts';
 
 const password = files['.password'][0];
-/** wrong tries before the lockdown */
 export const tries = 3;
 const lockdownSeconds = 2 * 60;
-/** seconds left when the clues appear: at the start, then the `ls -a` hint, then the password */
+/** seconds left when each clue appears */
 export const clueAt = { hint: 60, reveal: 5 };
-/** mocking leaves each clue alone this long: after the first, around the second, from before the third to the end */
+/** seconds without mocking around each clue */
 const quietFor = 10;
 
-/** a note stays until closed; a clue is pinned for the lockdown; a mock fades by itself */
+/** a note stays until closed, a clue until the lockdown ends, a mock for a few seconds */
 export type Remark = 'note' | 'clue' | 'mock';
 
 export const vault = $state({
 	wrong: 0,
 	unlocked: false,
-	/** when the lockdown shuts the system down */
 	deadline: null as number | null,
-	/** seconds left of the lockdown */
 	remaining: lockdownSeconds,
-	/** the latest thing Peel blurts out; a new object each time, so repeats still count */
+	/** a new object each time, so repeats still count */
 	said: null as { text: string; kind: Remark } | null
 });
 
@@ -84,7 +81,6 @@ export function attempt(guess: string) {
 	return false;
 }
 
-/** a restarted system remembers nothing */
 export function resetVault() {
 	Object.assign(vault, { wrong: 0, unlocked: false, deadline: null, said: null });
 }

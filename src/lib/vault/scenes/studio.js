@@ -5,18 +5,15 @@ import { studioLife } from './studio-life.js';
 import { newBulbs, roundRug } from './studio-props.js';
 import { studioWork } from './studio-work.js';
 
-/* ================= CAM 03 + 04 · STUDIO (glue, owned by the lead; do not edit) =================
-   Layout: window on the RIGHT wall (x=+RX). Opposite it, on the LEFT wall (x=-RX): loft + bathroom block (back-left corner),
-   foyer with the pink main door, kitchenette, and the dining area in front of the kitchenette. Workstation on the FRONT wall (z=+RZ).
-   CAM 03 looks from (-x,-z): sees FRONT + RIGHT walls (workstation, window, bookshelf); BACK + LEFT are cut away.
-   CAM 04 looks from (+x,+z): sees BACK + LEFT walls (loft, foyer, kitchen, dining, anime, music, armchair); FRONT + RIGHT are cut away. */
+/* ---------- STUDIO: one room with two cameras ----------
+   CAM 03 looks from (-x, -z) at the front and right walls, CAM 04 from (+x, +z) at the back and left ones */
 export function studio() {
   newBulbs();
   const activity = activityNow(), life = studioLife(activity), work = studioWork(activity);
-  const items = [...work.items, ...life.cam3Items, ...life.cam4Items];   // one room, so both cameras offer the same sparkles
+  const items = [...work.items, ...life.cam3Items, ...life.cam4Items];   // both cameras offer the same sparkles
   roundRug(1.6, ['#f6c44e', '#fff6e0', '#fdeec8', '#fff6e0', '#fdeec8', '#fff6e0', '#fdeec8'], .1, 1.0);
   const pal = { plain: true, four: true, wood2: true, paper: ['#fdefc0', '#fbe8ac', '#ffffff', '#f5b13a'], band: null, cap: 0xf6ead2, sun: .84, hemi: .44, sunAt: [8, 10, 3.5], holes: { right: { rect: { x: -.4, y: .7, w: 3.5, h: 3.0 } } } };
-  S.traverse(m => { if (m.material && m.material.isMeshBasicMaterial) m.castShadow = false; });   // glowing bulbs and screens should not throw shadows
+  S.traverse(m => { if (m.material && m.material.isMeshBasicMaterial) m.castShadow = false; });
   const anim = (t, dt) => { work.animate(t, dt); life.animate(t, dt); };
   const corners = [V3(-4.2, 3.75, -3.9), V3(4.5, 2.8, -4.0), V3(4.45, 2.4, 3.95), V3(-4.45, 2.2, 3.95)];   // the first is up on the loft
   return [

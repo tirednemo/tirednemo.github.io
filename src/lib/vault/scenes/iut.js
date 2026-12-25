@@ -9,7 +9,7 @@ import { RX, RZ, archFrame } from './shell.js';
 import { S, V3, add, ball, box, cyl, halo, lampLight, lathe, live, mat, night, place, plane, puffy, rnd, world } from './stage.js';
 import { campusView } from './views.js';
 
-/* ================= CAM 02 · IUT (research and university projects) ================= */
+/* ---------- IUT ---------- */
 export function iutLab() {
   const benchTop = mat(0xe6bd86, { roughness: .5 }), steel = steelM(), black = blackM();
   const terracotta = mat(0xc4673f, { roughness: .8 }), cream = mat(0xf3e6d0, { roughness: .8 });
@@ -19,13 +19,13 @@ export function iutLab() {
     [[-w / 2 + .08, -d / 2 + .08], [w / 2 - .08, -d / 2 + .08], [-w / 2 + .08, d / 2 - .08], [w / 2 - .08, d / 2 - .08]].forEach(([lx, lz]) => box(.06, 1.0, .06, steel, lx, .5, lz, g));
     box(w - .2, .04, d - .2, mat(0xf3dfbe), 0, .25, 0, g); return g; }   // lower shelf
   const chair = (x, z, ry) => officeChair(x, z, ry, 0xffd23f, null, 0, { frame: 0x4a5262, back: 0x3a4356 });
-  // desk clutter: keyboard + mouse in front of a screen (local coords of a bench group, top at y = 1.035)
+  // local to a bench, whose top is y = 1.035
   function kbd(x, z, parent) { box(.62, .025, .2, mat(0x2b3140), x, 1.05, z, parent); box(.58, .01, .16, mat(0x4a5262), x, 1.066, z, parent); const m = box(.07, .03, .11, mat(0xe8e8ee), x + .45, 1.05, z, parent); return m; }
   function mug(x, z, c, parent) { cyl(.055, .05, .12, mat(c), x, 1.095, z, parent); const h = add(new THREE.Mesh(new THREE.TorusGeometry(.035, .01, 6, 12), mat(c)), x + .065, 1.1, z, parent); h.rotation.y = Math.PI / 2; }
   function papers(x, z, n, parent) { for (let i = 0; i < n; i++) box(.28, .006, .38, paperM, x, 1.04 + i * .007, z, parent); }   // neat, squared stack
   function notebook(x, z, c, parent) { box(.26, .03, .34, mat(c), x, 1.05, z, parent); }
 
-  /* ---------- back wall: three pointed-arch openings onto campus ---------- */
+  /* ---------- back wall ---------- */
   const iut = new THREE.Group(); iut.position.set(.2, 0, -RZ + .02); S.add(iut);
   const AW = .55, AH = 1.25, AY = 1.08;
   [-1.4, 0, 1.4].forEach(x => {
@@ -33,7 +33,6 @@ export function iutLab() {
     box(.05, AH + AW * 1.4, .04, mat(0xfffaf0), x, AY + (AH + AW * 1.4) / 2, -.1, iut);                    // mullion
     box(AW * 2, .04, .04, mat(0xfffaf0), x, AY + AH * .62, -.1, iut); });
   box(4.6, .1, .42, cream, 0, AY - .05, .21, iut);                                                           // deep sill
-  // perforated brick (jali) panel under the sill
   const jaliT = canvasTex(256, 64, (g, w, h) => { g.fillStyle = '#b3563a'; g.fillRect(0, 0, w, h); g.fillStyle = '#5a2214';
     for (let y = 8; y < h - 6; y += 14) for (let x = (y / 14 % 2) * 8 + 4; x < w - 6; x += 16) { g.beginPath(); g.moveTo(x, y + 5); g.lineTo(x + 4, y); g.lineTo(x + 8, y + 5); g.lineTo(x + 4, y + 10); g.fill(); } }, [3, 1]);
   plane(4.3, .7, mat(0xffffff, { map: jaliT, roughness: .9 }), 0, .55, .01, iut).castShadow = false;
@@ -41,7 +40,6 @@ export function iutLab() {
   for (let i = 0; i < 6; i++) { const p = new THREE.Group(); p.position.set(-1.9 + i * .76, AY, .22); iut.add(p); cyl(.1, .08, .16, mat(0xd9693f), 0, .08, 0, p);
     place(bush(.115, 18, i % 2 ? { flower: [0xff8fc2, 0xffd23f, 0xffffff][(i - 1) / 2], flowers: 7 } : {}), 0, .14, 0, p); }
   lampLight(night ? 0x7f9cff : 0xdfeaff, night ? .5 : .5, 5, .2, 2.2, -3.2);
-  // wall lamps: a rainy day wants them on as well
   const sconce = (x, y, z, ry) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; S.add(g); box(.12, .26, .04, mat(0x6a4a30), 0, 0, .02, g); cyl(.012, .012, .16, mat(0xd9a531, { metalness: .5 }), 0, .02, .1, g, 8).rotation.x = Math.PI / 2;
     lathe([[.05, .16], [.09, .1], [.13, -.02], [.14, -.08]], mat(0xffe3a8, { side: THREE.DoubleSide, emissive: 0xffa040, emissiveIntensity: night ? .75 : .4 }), 0, .02, .2, g, 20).castShadow = false; halo(night ? 1.5 : .9, 0xffb45e, night ? .6 : .3, 0, 0, .24, g); lampLight(0xffb060, night ? 2.6 : .4, 6, 0, -.15, .6, g); };
   sconce(-RX + .02, 2.95, 2.1, Math.PI / 2); sconce(-1.75, 3.05, -RZ + .02, 0); sconce(2.45, 3.05, -RZ + .02, 0);
@@ -50,7 +48,7 @@ export function iutLab() {
   // terracotta string course
   box(RX * 2, .08, .06, terracotta, 0, 3.45, -RZ + .04); box(.06, .08, RZ * 2, terracotta, -RX + .04, 3.45, 0);
 
-  /* ---------- stego station (back-left): bench, two screens, Best Paper + research poster ---------- */
+  /* ---------- stego station ---------- */
   const steg = new THREE.Group(); S.add(steg);
   const paper = new THREE.Group(); paper.position.set(-RX + .04, 0, 0); paper.rotation.y = Math.PI / 2; S.add(paper);
   const photo = url => { const t = new THREE.TextureLoader().load(url); t.anisotropy = 8; return t; };
@@ -76,14 +74,14 @@ export function iutLab() {
   monitor(1.0, .56, coverT, -.55, 1.035, -.15, .12, sb); monitor(1.0, .56, stegoT, .55, 1.035, -.15, -.12, sb);
   kbd(-.15, .2, sb); mug(.95, .15, 0xffd23f, sb); papers(-1.0, .15, 4, sb); notebook(.7, .25, 0x3f7be0, sb);
   box(.16, .05, .1, mat(0x20242c), -1.05, 1.06, -.25, sb);                                                   // external drive
-  box(.3, .2, .25, mat(0x5a6273), .9, .37, 0, sb);                                                          // drive enclosure on the lower shelf
+  box(.3, .2, .25, mat(0x5a6273), .9, .37, 0, sb);
   chair(-3.5, -2.85, Math.PI);
 
-  /* ---------- gaming-style PC towers: a glass side panel showing RGB graphics cards ---------- */
+  /* ---------- gaming-style PC towers ---------- */
   const fans = [], rgb = [];
-  const glow = () => rgbM[rgb.length % 6], rgbM = [0, 1, 2, 3, 4, 5].map(() => new THREE.MeshBasicMaterial({ color: 0x7ad3ff }));   // six shared lights, so the hue still runs along the case
+  const glow = () => rgbM[rgb.length % 6], rgbM = [0, 1, 2, 3, 4, 5].map(() => new THREE.MeshBasicMaterial({ color: 0x7ad3ff }));   // six shared lights, so the hue runs along the case
   function pcTower(x, z, parent) {
-    const W = .26, D = .5, H = .5, g = new THREE.Group(); g.position.set(x, 1.035, z); g.rotation.y = -Math.PI / 2; g.scale.setScalar(1.3); parent.add(g);   // the glass side faces the room
+    const W = .26, D = .5, H = .5, g = new THREE.Group(); g.position.set(x, 1.035, z); g.rotation.y = -Math.PI / 2; g.scale.setScalar(1.3); parent.add(g);
     const shell = mat(0x15181f, { roughness: .45 }), boardM = mat(0x232733, { roughness: .6 });
     box(.02, H, D, shell, -W / 2 + .01, H / 2, 0, g); box(W, .02, D, shell, 0, H - .01, 0, g); box(W, .02, D, shell, 0, .01, 0, g);
     box(W, H, .02, shell, 0, H / 2, -D / 2 + .01, g); box(W, H, .02, shell, 0, H / 2, D / 2 - .01, g);
@@ -94,16 +92,15 @@ export function iutLab() {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(r, r * .2, 6, 22), glow()); ring.castShadow = false; f.add(ring); rgb.push(ring);
       for (let k = 0; k < 7; k++) { const blade = new THREE.Mesh(new THREE.BoxGeometry(r * .32, r * .85, .004), mat(0x2a2f3a)); blade.rotation.z = k * Math.PI * 2 / 7; blade.translateY(r * .45); f.add(blade); }
       fans.push(f); live(f); };
-    // the graphics card: a long slab lying across the case, two glowing fans facing the glass
     box(.1, .05, .34, mat(0x20242c, { metalness: .4, roughness: .35 }), -W / 2 + .08, .22, .02, g);
     box(.1, .012, .34, glow(), -W / 2 + .08, .2475, .02, g).castShadow = false; rgb.push(g.children[g.children.length - 1]);                                  // lit edge
     fan(-W / 2 + .136, .22, -.08, .065); fan(-W / 2 + .136, .22, .1, .065);
     fan(-W / 2 + .105, H - .16, .18, .05);                                                                        // case fan behind
-    const edge = box(.012, H - .1, .012, glow(), W / 2 - .02, H / 2, -D / 2 + .03, g); edge.castShadow = false; rgb.push(edge);   // light strip down the front edge
+    const edge = box(.012, H - .1, .012, glow(), W / 2 - .02, H / 2, -D / 2 + .03, g); edge.castShadow = false; rgb.push(edge);
     for (let r = 0; r < 2; r++) { box(.012, .12, .012, mat(0x20242c), -W / 2 + .06, H - .16, .02 + r * .035, g); const strip = box(.012, .012, .012, glow(), -W / 2 + .06, H - .095, .02 + r * .035, g); strip.castShadow = false; rgb.push(strip); }   // RAM
     return g; }
 
-  /* ---------- centre island: Eureka + Shobdosharothi ---------- */
+  /* ---------- centre island ---------- */
   const island = bench(4.8, 1.0, -1.85, 3.95, Math.PI);
   const flow = (g, w, h, rows) => { g.fillStyle = '#10131a'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3;
     rows.forEach(([x, y, bw, bh, fill, label, tc]) => { g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, bw, bh, 8); g.fill(); g.fillStyle = tc || '#10131a'; g.font = '800 14px Arial';
@@ -121,14 +118,13 @@ export function iutLab() {
   kbd(-1.45, .25, eureka); kbd(.85, .25, shobdo);
   mug(-2.0, .1, 0xff8fc2, eureka); notebook(.45, .3, 0xffd23f, island); papers(.5, -.28, 3, island);
   pcTower(-.2, -.1, island); pcTower(2.12, -.1, island);
-  // headphones + desk mic on the Shobdo side
   const hp = new THREE.Group(); hp.position.set(1.55, 1.04, .05); shobdo.add(hp);
   const band = add(new THREE.Mesh(new THREE.TorusGeometry(.12, .022, 8, 20, Math.PI), mat(0xff8fc2)), 0, .02, 0, hp); band.rotation.x = -Math.PI / 2;
   [-.12, .12].forEach(x => cyl(.06, .06, .05, mat(0xff8fc2), x, .025, 0, hp));
   cyl(.06, .07, .03, black, 1.6, 1.05, .32, shobdo); cyl(.012, .012, .26, black, 1.6, 1.18, .32, shobdo); cyl(.035, .035, .11, steel, 1.6, 1.34, .32, shobdo);
   chair(-.55, 2.95, -.08); chair(-2.85, 2.95, .08);
 
-  /* ---------- training terminal (right, beside the racks' cable run) ---------- */
+  /* ---------- training terminal ---------- */
   const term = bench(2.8, .85, 2.9, 4.05, Math.PI);
   const lossT = canvasTex(320, 180, (g, w, h) => { g.fillStyle = '#10131a'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '800 13px Arial'; g.fillText('TRAINING · GPU 0–7', 10, 18);
     g.strokeStyle = '#3a4252'; g.lineWidth = 1; for (let y = 40; y < h - 10; y += 30) { g.beginPath(); g.moveTo(30, y); g.lineTo(w - 10, y); g.stroke(); }
@@ -148,11 +144,10 @@ export function iutLab() {
     g.lineWidth = 5; g.beginPath(); g.moveTo(64, 64); g.lineTo(64, 30); g.moveTo(64, 64); g.lineTo(88, 72); g.stroke(); });
   const cface = cyl(.26, .26, .05, mat(0xffffff, { map: ct }), 0, 0, .025, clk); cface.rotation.x = Math.PI / 2; cface.material.map.center.set(.5, .5);
 
-  /* ---------- left wall: whiteboard + printer cabinet (back), corkboard (middle) ---------- */
+  /* ---------- left wall ---------- */
   const wb = new THREE.Group(); wb.position.set(-RX + .04, 0, -2.5); wb.rotation.y = Math.PI / 2; S.add(wb);
   box(2.62, 1.19, .05, mat(0xd8dce4), 0, 2.45, 0, wb); plane(2.5, 1.07, new THREE.MeshBasicMaterial({ map: photo('/vault/flow.webp') }), 0, 2.45, .03, wb).castShadow = false;
   box(2.4, .05, .1, mat(0xd8dce4), 0, 1.83, .05, wb); [[-.6, 0xe8463a], [-.45, 0x3f7be0], [-.3, 0x2f9a4a]].forEach(([x, c]) => { const mk = cyl(.012, .012, .12, mat(c), x, 1.87, .06, wb); mk.rotation.z = Math.PI / 2; });
-  // printer on a low steel cabinet beneath the whiteboard
   const cab = new THREE.Group(); cab.position.set(-RX + .38, 0, -2.3); S.add(cab);
   box(.7, .85, 1.5, mat(0xe6e9ee), 0, .43, 0, cab); [-.4, .4].forEach(z => box(.02, .7, .65, mat(0xd2d7de), .36, .43, z, cab)); [-.4, .4].forEach(z => box(.02, .04, .2, steel, .38, .6, z, cab));
   box(.55, .3, .55, mat(0xf2f3f5), 0, 1.0, -.25, cab); box(.45, .04, .3, mat(0x3a3f4a), .05, 1.17, -.25, cab); box(.32, .01, .22, paperM, .2, 1.03, -.25, cab);
@@ -179,11 +174,11 @@ export function iutLab() {
     }); });
   const proj = new THREE.Group(); proj.position.set(0, 0, RZ - .04); proj.rotation.y = Math.PI; S.add(proj);
   box(3.1, 1.85, .06, mat(0x9a6a3a), 0, 2.95, 0, proj); plane(2.98, 1.73, mat(0xffffff, { map: projT, roughness: .95 }), 0, 2.95, .035, proj).castShadow = false;
-  // one sparkle per pinned card, found from the grid they were drawn on
+  // one sparkle per pinned card
   const corkCards = corkboard.map(({ name, github }, i) =>
     ({ title: name, link: github, fov: 22, at: world(proj, ((30 + (i % 5) * 138 + 60) / 720 - .5) * 2.98, 2.95 + (.5 - (60 + Math.floor(i / 5) * 175 + 70) / 420) * 1.73, .12) }));
 
-  /* ---------- back-right corner: the coursework bookshelf ---------- */
+  /* ---------- back-right corner ---------- */
   const courses = [
     ['AI · VISION', [['Artificial Intelligence', 'A+', 3], ['Machine Learning', 'B+', 3], ['Pattern Recognition', 'A+', 3], ['Digital Image Processing', 'A-', 3], ['Computer Graphics and Multimedia Systems', 'A+', 3]]],
     ['SOFTWARE', [['Software Engineering and Object Oriented Design', 'A+', 3], ['Object Oriented Programming', 'A', 3], ['Mobile Application Development', 'A+', 3], ['System Analysis and Design', 'A-', 2], ['Human Computer Interaction', 'A+', 3]]],
@@ -213,21 +208,18 @@ export function iutLab() {
   plantPot(-4.55, 2.35, .8, 0xffffff, null, true);
   plantPot(1.25, -3.55, .7, 0xffffff, null, true);
   plantPot(-2.05, -3.95, .62, 0xd9693f);
-  // one of the campus cats, asleep on the sill
   { const c = new THREE.Group(); c.position.set(1.62, 1.08, -RZ + .27); c.rotation.y = .25; S.add(c); const f = mat(0xf0a050, { roughness: 1 }), w = mat(0xfff4e0, { roughness: 1 }), k = mat(0x4a3024); puffy(.44, .2, .27, f, 0, .09, 0, c, .1, .5); ball(.095, f, -.17, .12, .07, c).scale.set(1.1, .9, 1); ball(.05, w, -.185, .1, .14, c).scale.set(1.1, .7, .6); [-.05, .05].forEach((o) => { const e = add(new THREE.Mesh(new THREE.ConeGeometry(.032, .06, 4), f), -.17 + o, .215, .06, c); e.rotation.z = -o * 5; box(.028, .005, .005, k, -.17 + o * .75, .13, .163, c); });
     const tail = new THREE.CatmullRomCurve3([V3(.2, .05, -.02), V3(.24, .04, .1), V3(.1, .035, .17), V3(-.05, .035, .16)]); add(new THREE.Mesh(new THREE.TubeGeometry(tail, 16, .027, 7), f), 0, 0, 0, c); [-.04, .04, .1].forEach((x) => box(.02, .012, .16, mat(0xd07a34), x, .182 - Math.abs(x) * .1, 0, c)); }
 
-  /* ---------- the two walls that only show from inside: right (campus windows) and front (projects) ---------- */
+  /* ---------- the two walls that only show from inside ---------- */
   const G = new THREE.Group(); G.position.set(RX, 0, 0); G.rotation.y = -Math.PI / 2; S.add(G);
   [-1.5, .9].forEach(x => {
     archFrame(AW, AH, .12, terracotta, x, AY, .008, G);
     box(.05, AH + AW * 1.4, .04, mat(0xfffaf0), x, AY + (AH + AW * 1.4) / 2, -.1, G); box(AW * 2, .04, .04, mat(0xfffaf0), x, AY + AH * .62, -.1, G);
     box(1.5, .1, .42, cream, x, AY - .05, .21, G); });
   box(1.14, .84, .05, mat(0xd9a531, { metalness: .4, roughness: .35 }), -3.35, 2.5, .03, G); plane(1.04, .74, new THREE.MeshBasicMaterial({ map: photo('/vault/degree.webp') }), -3.35, 2.5, .06, G).castShadow = false;
-  // the rainy campus: a painted view behind each wall's openings
   place(campusView(night, 4.6, 2.7), .2, 2.2, -RZ - .26); place(campusView(night, 4.2, 2.7, .21), -.3, 2.2, -.26, G);
   if (!night) lampLight(0xffe6c4, 1.1, 5, .2, 2.0, 1.3);
-  // by day the thesis team is here, talking it through; at night the lab is empty
   if (!night) { stand(S, 'supervisor', V3(-2.35, 0, -.75), .82); stand(S, 'mate-a', V3(-2.5, 0, .75), 1.05); stand(S, 'mate-b', V3(-1.2, 0, -1.6), .5); }
 
   return {

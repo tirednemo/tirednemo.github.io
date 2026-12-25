@@ -2,11 +2,11 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import Cursor from '#lib/Cursor.svelte';
-	import Prompt from '#lib/Prompt.svelte';
+	import Cursor from '#lib/ui/Cursor.svelte';
+	import Prompt from '#lib/ui/Prompt.svelte';
 
 	function onkeydown(event: KeyboardEvent) {
-		// a focused link already handles Enter by itself
+		// a focused link handles Enter by itself
 		if (event.key !== 'Enter' || event.repeat || event.target instanceof HTMLAnchorElement) return;
 		void goto(resolve('/'));
 	}

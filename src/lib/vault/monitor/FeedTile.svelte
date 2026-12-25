@@ -12,7 +12,6 @@
 		onclick
 	}: {
 		cam: Cam;
-		/** a ticking clock, so the picture changes with the room */
 		time: Date;
 		index: number;
 		compact?: boolean;
@@ -33,7 +32,6 @@
 
 {#snippet feed()}
 	{#if cam.image}
-		<!-- a still of the room, with a faint flicker so it reads as live -->
 		<img src={picture} alt="" class="absolute inset-0 size-full object-cover" />
 		<Static class="opacity-[0.14] mix-blend-screen" />
 		<span class="absolute inset-0 scanlines opacity-40"></span>
@@ -53,7 +51,7 @@
 			<span
 				class={[
 					'relative bg-black/70 px-2 py-1 font-bold text-theme group-hover:opacity-100 group-focus-visible:opacity-100',
-					// there is no hovering on a touch screen, so there it only says that something is happening
+					// touch screens have no hover, so there it only shows while connecting
 					!busy && 'opacity-0'
 				]}
 			>

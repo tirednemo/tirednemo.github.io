@@ -4,11 +4,7 @@ import type { Activity } from '#lib/shared/dhaka.ts';
 
 const loader = new GLTFLoader();
 
-/**
- * One chibi, sculpted in its pose and sized for the studio, so nothing is computed at run time and only the
- * pose on show is downloaded. `at` is where the hips go and `turn` the way it faces, in radians from +z.
- * `ready` gets the `hold` node, which sits in the hands and carries the prop.
- */
+/** `at` is the hips, `turn` is in radians from +z, and `ready` gets the node that holds the prop */
 export function chibi(
 	parent: THREE.Object3D,
 	pose: Exclude<Activity, 'away'>,
@@ -37,10 +33,7 @@ export type Colleague =
 	| 'colleague-notes'
 	| 'colleague-board';
 
-/**
- * someone else, turned `turn` radians from +z; `at` is the feet of the IUT people and the hips of the office ones,
- * whose feet are .307 below when standing
- */
+/** `at` is the feet of the IUT people, but the hips of the office ones (.307 above the feet) */
 export function stand(parent: THREE.Object3D, who: Colleague, at: THREE.Vector3, turn = 0) {
 	const holder = new THREE.Group();
 	holder.position.copy(at);
@@ -57,7 +50,6 @@ async function bring(holder: THREE.Object3D, file: string) {
 			if (!(o instanceof THREE.Mesh)) return;
 			const { color, map, vertexColors, transparent, opacity, side } =
 				o.material as THREE.MeshStandardMaterial;
-			// they are all cloth, hair and skin, so the cheap matte material does
 			o.material = new THREE.MeshLambertMaterial({
 				color,
 				map,
@@ -66,12 +58,12 @@ async function bring(holder: THREE.Object3D, file: string) {
 				opacity,
 				side
 			});
-			const clear = transparent; // spectacles
+			const clear = transparent;
 			o.castShadow = !clear;
 			o.receiveShadow = !clear;
 		});
 		holder.add(scene);
-		// the room's shadows are drawn once, so ask for them again now that someone has walked in
+		// shadows are only drawn on request
 		holder.traverseAncestors((o) => (o.userData.refresh as (() => void) | undefined)?.());
 		return scene;
 	} catch (e) {

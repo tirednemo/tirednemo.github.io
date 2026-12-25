@@ -3,25 +3,24 @@
 @import '@fontsource-variable/jetbrains-mono';
 @import '@fontsource-variable/space-grotesk';
 
-/* a phone either way up, where an open window takes the whole screen. The same limits as isSmall() */
+/* phones, either way up. Same limits as isSmall() */
 @custom-variant small {
 	@media (max-width: 39.99rem), (max-height: 29.99rem) {
 		@slot;
 	}
 }
-/* everything else */
 @custom-variant roomy {
 	@media (min-width: 40rem) and (min-height: 30rem) {
 		@slot;
 	}
 }
-/* a phone on its side */
+/* phones on their side */
 @custom-variant short {
 	@media (max-height: 29.99rem) {
 		@slot;
 	}
 }
-/* too low for one column of desktop icons, like most laptops */
+/* too low for one column of desktop icons */
 @custom-variant two-columns {
 	@media (max-height: 48.99rem) {
 		@slot;
@@ -40,12 +39,9 @@
 	--color-danger: #ff4a4a;
 	--color-desktop: #1c1d1c;
 	--color-line: #333333;
-	/* cards and status bars inside a window */
 	--color-panel: #1c1c1c;
 	--color-muted: #8a8a8a;
-	/* long body text, softer than --color-text */
 	--color-soft: #c4c4c4;
-	/* the boot, error and terminal screens, darker than the desktop */
 	--color-screen: #0a0a0a;
 	--color-locked: #c81e1e;
 	--shadow-hard: 4px 4px 0 var(--color-screen);
@@ -54,9 +50,7 @@
 	--animate-dots: dots 1s steps(12) both;
 	--animate-twinkle: twinkle 2.4s ease-in-out infinite;
 	--animate-blink: blink 1s steps(1) infinite;
-	/* hidden until its animation-delay is over, then pops in */
 	--animate-appear: appear 1ms both;
-	/* old monitor switching off: squash to a line, then to nothing */
 	--animate-crt-off: crt-off 450ms ease-in forwards;
 
 	@keyframes crt-off {
@@ -111,7 +105,7 @@
 		font-family: var(--font-body);
 		background-color: var(--color-bg);
 		color: var(--color-text);
-		/* the two numbers are the click point inside the image */
+		/* the numbers are the click point inside the image */
 		cursor:
 			url('/cursors/arrow.png') 0 0,
 			auto;
@@ -126,12 +120,11 @@
 	}
 }
 
-/* full-page terminal, for boot and errors */
 @utility terminal-screen {
 	@apply min-h-dvh bg-screen px-4 pt-4 pb-20 font-mono text-[13px] leading-snug text-soft;
 }
 
-/* a small icon that is easy to hit: the area around it counts too. The element itself must be positioned */
+/* widens the area that can be tapped. The element must be positioned */
 @utility hit {
 	&::after {
 		content: '';
@@ -149,12 +142,10 @@
 	}
 }
 
-/* a tool or skill tag */
 @utility chip {
 	@apply border border-line bg-[#2b2b2b] px-3 py-1.5 text-xs;
 }
 
-/* the part of a window that scrolls, above any pinned bar */
 @utility window-body {
 	@apply min-h-0 flex-1 overflow-y-auto;
 }
@@ -163,7 +154,6 @@
 	@apply bg-[#0a5ca8] px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-[1.5px] text-white;
 }
 
-/* the CCTV look: faint scanlines over a feed */
 @utility scanlines {
 	background-image: repeating-linear-gradient(0deg, transparent 0 2px, rgb(0 0 0 / 0.35) 2px 3px);
 }

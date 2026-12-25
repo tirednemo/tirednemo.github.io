@@ -1,5 +1,4 @@
 <script lang="ts">
-	// TV static: random grey noise, drawn small and scaled up so the grain is chunky
 	const width = 160;
 	const height = 120;
 	const frameMs = 1000 / 14;

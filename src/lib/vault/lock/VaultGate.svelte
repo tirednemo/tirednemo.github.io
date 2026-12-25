@@ -3,11 +3,11 @@
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import X from '@lucide/svelte/icons/x';
 	import { untrack } from 'svelte';
-	import { vaultLines } from '#lib/peel-data.ts';
+	import { vaultLines } from '#lib/peel/peel-data.ts';
 	import { isMobile } from '#lib/shared/screen.svelte.ts';
 	import { attempt, clueAt, countdown, revealPassword, say, tries, vault } from './vault.svelte.ts';
 
-	// always mounted, so the lockdown carries on while the card is closed
+	// always mounted, so the lockdown runs while the card is closed
 	let {
 		open,
 		onclose,
@@ -53,14 +53,14 @@
 			}
 		};
 		const timer = setInterval(tick, 250);
-		// untracked: the first tick reads and writes `remaining`, which would re-run this effect and reset the clues
+		// untracked, as tick reads and writes `remaining`
 		untrack(tick);
 		return () => clearInterval(timer);
 	});
 
 	const takeFocus = (element: HTMLElement) => element.focus();
 
-	// no autofocus on touch screens, where it would raise the keyboard
+	// focus would raise the keyboard on touch screens
 	const focus = (field: HTMLInputElement) => {
 		if (!isMobile()) field.focus();
 	};

@@ -11,22 +11,23 @@
 		marks,
 		view,
 		spot,
-		arrows
+		arrows,
+		onready
 	}: {
 		room: Room;
-		/** false: the diorama seen from outside. true: standing in the room, looking around */
 		inside: boolean;
 		active: Item | null;
 		marks: Mark[];
-		/** where the viewer is looking, once inside */
 		view: View;
-		/** where you stand: 0 is the middle of the room, 1 to 4 are its corners */
+		/** 0 is the middle of the room, 1 to 4 its corners */
 		spot: number;
-		/** one for each spot you could walk to */
 		arrows: Arrow[];
+		onready: () => void;
 	} = $props();
 
-	const { size, dpr, invalidate, renderer } = useThrelte();
+	const { size, dpr, invalidate, renderer, autoRender } = useThrelte();
+	// slow, and of no use to visitors
+	renderer.debug.checkShaderErrors = import.meta.env.DEV;
 	const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const rad = THREE.MathUtils.degToRad;
 	const deg = THREE.MathUtils.radToDeg;
@@ -52,26 +53,47 @@
 	let up = false;
 	let fresh = true;
 
-	// walls nearest the diorama's camera are hidden outside, and all of them are up once inside
 	function walls(show: boolean) {
 		const { walls, hide = [], hideObjs = [], outsideObjs = [], hideAll, outsideAll } = room;
 		for (const [name, wall] of Object.entries(walls)) wall.visible = show || !hide.includes(name);
 		for (const object of hideAll) object.visible = show || !hideObjs.includes(object);
 		for (const object of outsideAll) object.visible = !show && outsideObjs.includes(object);
-		// what just left or came back changes the lamps and the shadows, which are only drawn when asked for
 		(room.scene.userData.refresh as ((inside: boolean) => void) | undefined)?.(show);
 		up = show;
 	}
 	$effect(() => {
 		void room;
-		// a room rebuilt while someone stands in it keeps its walls up
 		untrack(() => walls(inside && blend > 0.8));
 		fresh = true;
+		// Threlte would draw at once and wait for every shader
+		autoRender.set(false);
 	});
 
-	/** draw the room once with every wall up, so the GPU has it all before anyone steps in and the glide never waits */
-	function warmUp(camera: THREE.Camera) {
+	let preparing = false;
+
+	/**
+	 * Compile the shaders in the background where the browser can, so the page doesn't freeze.
+	 * Different lamps are lit outside and inside, and each set needs its own.
+	 */
+	function prepare(camera: THREE.Camera) {
+		preparing = true;
+		autoRender.set(false);
 		fresh = room.scene.userData.cold = false;
+		const was = up;
+		for (const show of [!was, was]) {
+			walls(show);
+			renderer.compile(room.scene, camera);
+		}
+	}
+
+	const prepared = () =>
+		// missing from three's types
+		(renderer.info.programs as unknown as { isReady: () => boolean }[]).every((program) =>
+			program.isReady()
+		);
+
+	/** draw everything once, so stepping inside never stutters */
+	function warmUp(camera: THREE.Camera) {
 		const culled: THREE.Object3D[] = [];
 		const was = up;
 		walls(true);
@@ -83,12 +105,13 @@
 		renderer.render(room.scene, camera);
 		for (const o of culled) o.frustumCulled = true;
 		if (!was) walls(false);
-		// a slow start says nothing about how the device keeps up afterwards
+		preparing = false;
+		autoRender.set(true);
+		onready();
 		calm = performance.now() + 2000;
 	}
 
-	// full sharpness, unless the device can't even keep up with a room at rest. It is judged only at rest and by
-	// the typical frame, so a hiccup never blurs the picture
+	// only lowered when the device can't keep up with a room at rest
 	let quality = $state(1);
 	let calm = 0;
 	let gaps: number[] = [];
@@ -110,22 +133,20 @@
 		}
 	}
 
-	// nothing in a room moves fast by itself, so 30 frames a second will do until the camera moves
+	// 30 fps is enough until the camera moves
 	let drawn = 0;
 	let moving = true;
 
-	// the vertical field of view that shows a comfortable width, then narrowed by zoom
 	function insideFov(aspect: number) {
 		return Math.min(100, deg(2 * Math.atan(Math.tan(rad(45)) / aspect)));
 	}
 
-	// keep the whole diorama in view when the picture gets narrow
 	function outsideFov(aspect: number) {
 		return Math.min(80, Math.max(26, deg(2 * Math.atan((Math.tan(rad(13)) * 1.45) / aspect))));
 	}
 
 	function frame() {
-		if (!camera) return;
+		if (!camera || (preparing && !prepared())) return;
 		const time = performance.now();
 		const gap = time - drawn;
 		if (!moving && gap < 30) return;
@@ -140,14 +161,13 @@
 
 		if (!reduce) room.animate?.((performance.now() - start) / 1000, delta);
 
-		// glide between the two views; the inside walls go up only once the camera is through them
 		const was = blend;
 		blend = reduce ? +inside : Math.min(1, Math.max(0, blend + (inside ? 1 : -1) * step * 0.7));
 		const show = inside && blend > 0.8;
 		if (blend !== was && show !== up) walls(show);
 		const mix = blend * blend * (3 - 2 * blend);
 
-		// walk to the chosen spot. Things are looked at from the middle, where their close-ups were framed
+		// close-ups are framed from the middle
 		const goal = active ? middle : spots[spot];
 		if (!blend || reduce) eye.copy(goal);
 		else eye.lerp(goal, 1 - Math.exp(-step * 3.5));
@@ -161,10 +181,8 @@
 			yaw = deg(Math.atan2(direction.x, -direction.z));
 			pitch = deg(Math.atan2(direction.y, Math.hypot(direction.x, direction.z)));
 			fov = active.fov ?? 34;
-			// leave room for the card on wide screens
 			if (width > 520) yaw += 9;
 		}
-		// turn the short way round
 		const turn = ((yaw - now.yaw + 540) % 360) - 180;
 		moving =
 			blend !== +inside ||
@@ -195,8 +213,10 @@
 		at.lerpVectors(home.at, insideAt, mix);
 		camera.lookAt(at);
 		camera.updateMatrixWorld();
-		// again when a model arrives late, as long as nobody is on the way in
-		if (fresh || (room.scene.userData.cold && !blend)) warmUp(camera);
+		// again when a model arrives late
+		const { cold } = room.scene.userData;
+		if (fresh || (cold && (preparing || !blend))) return prepare(camera);
+		if (preparing) warmUp(camera);
 
 		const settled = blend > 0.95;
 		room.items.forEach((item, i) => {
@@ -223,7 +243,6 @@
 				Math.abs(point.x) < 0.94 &&
 				point.y < 0.9;
 			arrow.x = ((point.x + 1) / 2) * width;
-			// one right under your feet waits at the bottom of the picture
 			arrow.y = ((1 - Math.max(point.y, -0.72)) / 2) * height;
 			arrow.turn = deg(Math.atan2(direction.x, -direction.z)) - now.yaw;
 			arrow.size = Math.min(1.5, view.zoom);

@@ -27,10 +27,9 @@
 	const camera = $derived(cams[index].name);
 	let time = $state(new Date());
 
-	// three.js and the models only load once the vault is opened
 	let scenes = $state.raw<typeof import('#lib/vault/scenes/index.js')>();
 	let failed = $state(false);
-	/** what the room looks like right now; when it changes, the room is built again to match */
+	let connecting = $state(true);
 	let lookKey = $state('');
 	const room = $derived.by((): Room | undefined => {
 		void lookKey;
@@ -43,16 +42,14 @@
 
 	const look = new Look();
 	let inside = $state(false);
-	/** where you stand once inside: 0 in the middle, 1 to 4 in the corners */
+	/** 0 in the middle, 1 to 4 in the corners */
 	let spot = $state(0);
 
-	/** the thing being looked at, and whether the camera has arrived there */
 	let active = $state.raw<Item | null>(null);
 	let arrived = $state(false);
 	const seen = new SvelteSet<Item>();
 	let cardButton = $state<HTMLButtonElement>();
 
-	// where things are on the screen, kept up to date by RoomScene
 	let marks = $state<Mark[]>([]);
 	const arrows = $state<Arrow[]>(
 		Array.from({ length: 5 }, () => ({ x: 0, y: 0, show: false, turn: 0, size: 1 }))
@@ -60,7 +57,13 @@
 
 	const focusRoom = () => surface?.focus({ preventScroll: true });
 
-	/** show the room afresh: another one, or this one built again */
+	/** building a room blocks the page, so paint the noise first */
+	async function connect() {
+		connecting = true;
+		await tick();
+		await new Promise((painted) => requestAnimationFrame(() => setTimeout(painted)));
+	}
+
 	function refresh() {
 		lookKey = scenes!.lookKey(index);
 		marks = room!.items.map(() => ({ x: 0, y: 0, show: false }));
@@ -68,7 +71,9 @@
 		arrived = false;
 	}
 
-	function select(i: number) {
+	async function select(i: number) {
+		if (connecting) return;
+		if (i !== index) await connect();
 		index = i;
 		refresh();
 		inside = false;
@@ -93,7 +98,6 @@
 		focusRoom();
 	}
 
-	/** go and stand somewhere else in the room */
 	function walk(to: number) {
 		spot = to;
 		if (to) look.standInCorner(room!.corners[to - 1]);
@@ -107,7 +111,7 @@
 		arrived = false;
 		seen.add(item);
 		if (item.sound) playEffect(item.sound);
-		// in the click itself, or a browser takes it for a pop-up
+		// must run in the click itself, or it is blocked as a pop-up
 		if (item.link && !item.kind) window.open(item.link, '_blank', 'noopener,noreferrer');
 		setTimeout(() => {
 			if (active !== item) return;
@@ -122,7 +126,6 @@
 		focusRoom();
 	}
 
-	/** one step back out, or false with nothing left to back out of */
 	function backOut() {
 		if (active) zoomOut();
 		else if (inside && spot) walk(0);
@@ -133,7 +136,6 @@
 
 	function keydown(e: KeyboardEvent) {
 		if (e.key === 'Escape') {
-			// Escape goes on to close the window
 			if (backOut()) e.preventDefault();
 			return;
 		}
@@ -142,7 +144,6 @@
 		else if (look.press(e)) e.preventDefault();
 	}
 
-	/** beside the thing it is about, or in the corner when there is no room beside it */
 	const cardPosition = $derived.by(() => {
 		const mark = active && room && marks[room.items.indexOf(active)];
 		if (!mark || width <= 520) return `left:12px;top:${height < 320 ? 8 : 64}px`;
@@ -153,7 +154,9 @@
 
 	async function load() {
 		try {
-			scenes = await import('#lib/vault/scenes/index.js');
+			const module = await import('#lib/vault/scenes/index.js');
+			await connect();
+			scenes = module;
 			refresh();
 			await tick();
 			focusRoom();
@@ -172,7 +175,6 @@
 		});
 		const clock = setInterval(() => {
 			time = new Date();
-			// past dusk, dawn or a change of what she is doing
 			if (scenes && scenes.lookKey(index) !== lookKey) {
 				refresh();
 				seen.clear();
@@ -191,7 +193,6 @@
 		return () => ambient(null);
 	});
 	$effect(() => setLevel(sound.volume));
-	// a card open dulls the ambient so its effect comes through
 	$effect(() => muffle(!!active?.kind && arrived));
 	$effect(() => {
 		if (!room) return;
@@ -210,7 +211,18 @@
 
 <svelte:window onpointerup={look.releaseButton} onblur={look.stop} />
 
-<!-- the container takes keyboard focus, so the arrow keys work whenever the picture does -->
+{#snippet noise(words: string)}
+	<div class="absolute inset-0 bg-[#101010]">
+		<Static />
+		<p
+			class="absolute inset-0 flex items-center justify-center text-xs font-bold tracking-[3px] text-white [text-shadow:0_0_4px_#000]"
+			role="status"
+		>
+			{words}
+		</p>
+	</div>
+{/snippet}
+
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	bind:this={surface}
@@ -225,24 +237,33 @@
 	bind:clientHeight={height}
 >
 	{#if room}
-		<!-- the room was tuned for three r128, so no colour management or tone mapping -->
+		<!-- the rooms were tuned without colour management or tone mapping -->
 		<div class="absolute inset-0">
-			<!-- RoomScene decides when to draw, and how sharply -->
 			<Canvas
 				renderMode="on-demand"
 				shadows={PCFShadowMap}
 				colorManagementEnabled={false}
 				toneMapping={NoToneMapping}
 			>
-				<RoomScene {room} {inside} {active} {marks} view={look.view} {spot} {arrows} />
+				<RoomScene
+					{room}
+					{inside}
+					{active}
+					{marks}
+					view={look.view}
+					{spot}
+					{arrows}
+					onready={() => (connecting = false)}
+				/>
 			</Canvas>
 		</div>
 
 		<VolumeControl />
 
-		{#if !inside}
+		{#if connecting}
+			{@render noise('CONNECTING...')}
+		{:else if !inside}
 			<button type="button" class="group absolute inset-0 cursor-zoom-in" onclick={stepInside}>
-				<!-- above the volume where the two would meet -->
 				<span
 					class="absolute bottom-17 left-1/2 -translate-x-1/2 bg-bg/85 px-3 py-1.5 text-[11px] font-bold whitespace-nowrap text-theme group-hover:bg-theme group-hover:text-bg @md:bottom-4"
 				>
@@ -277,14 +298,6 @@
 			<Popup item={active} back={zoomOut} style={cardPosition} bind:focus={cardButton} />
 		{/if}
 	{:else}
-		<div class="absolute inset-0 bg-[#101010]">
-			<Static />
-			<p
-				class="absolute inset-0 flex items-center justify-center text-xs font-bold tracking-[3px] text-white [text-shadow:0_0_4px_#000]"
-				role="status"
-			>
-				{failed ? 'FEED LOST. CLOSE THE VAULT AND TRY AGAIN' : 'CONNECTING...'}
-			</p>
-		</div>
+		{@render noise(failed ? 'FEED LOST. CLOSE THE VAULT AND TRY AGAIN' : 'CONNECTING...')}
 	{/if}
 </div>

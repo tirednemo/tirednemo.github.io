@@ -8,11 +8,10 @@
 	let camera = $state(0);
 	let time = $state(new Date());
 
-	// the 3D part is a chunk of its own
 	const loadRoom = () => import('#lib/vault/room/RoomView.svelte');
 
 	onMount(() => {
-		// whoever got this far is about to open a camera, so fetch it all while they choose
+		// fetched early, as a camera is about to be opened
 		void Promise.all([loadRoom(), import('#lib/vault/scenes/index.js')]).catch(() => {});
 		const clock = setInterval(() => (time = new Date()), 1000);
 		return () => clearInterval(clock);
@@ -25,7 +24,7 @@
 		try {
 			RoomView = (await loadRoom()).default;
 		} catch {
-			// still on the monitor, so another click tries again
+			// another click tries again
 		}
 		connecting = false;
 	}

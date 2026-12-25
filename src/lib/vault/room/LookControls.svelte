@@ -14,7 +14,7 @@
 		'flex size-9 items-center justify-center rounded-full text-white select-none touch-none hover:text-theme active:bg-theme active:text-bg pointer-coarse:size-11';
 </script>
 
-<!-- a click from the keyboard comes with no pointer, so it moves by one step -->
+<!-- a click from the keyboard comes without a pointer -->
 {#snippet zoom(label: string, step: Step, Icon: LucideIcon)}
 	<button
 		type="button"
@@ -30,7 +30,6 @@
 	</button>
 {/snippet}
 
-<!-- side by side where there is no height to stack them -->
 <div
 	class="absolute right-3 bottom-3 flex flex-col items-center gap-2 short:flex-row"
 	role="group"

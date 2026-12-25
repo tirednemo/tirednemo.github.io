@@ -1,56 +1,19 @@
-# sv
+# Banana OS
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+My portfolio, except it's a supervillain's PC and you're not supposed to be on it.
 
-## Creating a project
+**[Open it](https://tirednemo.github.io/)**
 
-If you're seeing this, you've probably already done this step. Congrats!
+![The Banana OS desktop with the projects folder open](static/social-preview.png)
 
-```sh
-# create a new project
-npx sv create my-app
-```
+I forgot to lock my screen, so go ahead and look around:
 
-To recreate this project with the same configuration:
+- My projects, resume, skills and awards are on the desktop.
+- Peel, my AI assistant, will think you're me. You might not want to let him know.
+- The vault has a password. Three wrong tries and the whole system locks down. The terminal can help.
+- Inside the vault is my security camera feed: my office, my university lab, my desk and my flat. You can walk around in all of them. If it's night in Dhaka, it's night in there too.
+- There are two games in the start menu, in case you get bored of my secrets.
 
-```sh
-# recreate this project
-pnpm dlx sv@1.9.0 create --template demo --types ts --add tailwindcss="plugins:none" prettier eslint enhanced-img --install pnpm banana-os
-```
+Made with SvelteKit, TypeScript, Tailwind CSS and three.js.
 
-## Adding features
-
-Add features to your project with `sv add`:
-
-```sh
-npx sv add
-```
-
-For example, to add Tailwind CSS:
-
-```sh
-npx sv add tailwindcss
-```
-
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```sh
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
-```
-
-## Building
-
-To create a production version of your app:
-
-```sh
-npm run build
-```
-
-You can preview the production build with `npm run preview`.
-
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+Umme Tasnim Hasan · [LinkedIn](https://www.linkedin.com/in/tasnimhasan-) · [Email](mailto:tasnimhasanwork@gmail.com)

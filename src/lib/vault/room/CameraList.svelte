@@ -11,10 +11,8 @@
 		hidden,
 		onselect
 	}: {
-		/** the camera on show */
 		index: number;
 		time: Date;
-		/** the list steps aside for a card, and comes back after it */
 		hidden: boolean;
 		onselect: (index: number) => void;
 	} = $props();

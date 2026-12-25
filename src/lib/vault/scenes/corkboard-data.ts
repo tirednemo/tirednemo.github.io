@@ -1,13 +1,10 @@
-/** the cards pinned on the IUT corkboard, oldest first by her first commit: five to a row */
+/** oldest first, five to a row */
 export type Card = {
 	name: string;
-	/** what it is, shown under the name */
 	kind: string;
-	/** the one or two dominant technologies, shown in the coloured box */
 	tech: string;
-	/** the code of the course it was made for, from the IUT CSE catalogue */
 	course: string;
-	/** a card without a repo yet only zooms in */
+	/** without one the card only zooms in */
 	github?: string;
 };
 

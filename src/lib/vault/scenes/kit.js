@@ -1,6 +1,5 @@
 // @ts-nocheck
-// The vault's building kit: soft-edged shapes, cloth, plants, window views, contact shadows, and the pass that
-// merges a finished room into a few meshes. Kept dense and untyped like the rooms, which are its only users.
+// Shapes, plants, light, window views, and the pass that merges a finished room into a few meshes
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -16,7 +15,7 @@ export function canvasTex(w, h, draw, rep) {
 
 /* ---------- shapes ---------- */
 const boxes = {};
-/** a box with softened edges, except where they would be too small to see or the box is a whole wall */
+/** a box with soft edges, unless too small to see */
 export function softBox(w, h, d) {
   return boxes[`${w},${h},${d}`] ||= (() => {
     const min = Math.min(w, h, d), max = Math.max(w, h, d);
@@ -25,7 +24,7 @@ export function softBox(w, h, d) {
   })();
 }
 
-/** a stuffed shape: square 0 is an ellipsoid and 1 nearly a box, seen from above; plump likewise from the side */
+/** square: 0 is an ellipsoid, 1 nearly a box. plump: the same, from the side */
 export function pillow(w, h, d, square = .7, plump = .35) {
   const g = new THREE.SphereGeometry(1, 28, 16), p = g.attributes.position, uv = g.attributes.uv, pow = (v, e) => Math.sign(v) * Math.abs(v) ** e;
   for (let i = 0; i < p.count; i++) {
@@ -36,7 +35,7 @@ export function pillow(w, h, d, square = .7, plump = .35) {
   g.computeVertexNormals(); return g;
 }
 
-/** a quilt over a square table: flat on top, falling in folds, then spreading over the floor with a plump hem */
+/** a quilt over a square table */
 export function drape(half, top, spread, folds = 5) {
   const rows = [[0, top], [half * .55, top], [half * .92, top], [half + .015, top - .02], [half + .05, top - .07], [half + .085, top * .62], [half + .12, top * .36], [half + .17, .105], [half + .26, .07], [spread * .82, .062], [spread * .94, .06], [spread, .04], [spread - .005, .004]];
   const N = 112, pos = [], uv = [], index = []; let arc = 0;
@@ -55,7 +54,7 @@ export function drape(half, top, spread, folds = 5) {
   g.computeVertexNormals(); return g;
 }
 
-/** a hanging curtain: a pleated sheet, gathered at the tie */
+/** a curtain gathered at the tie */
 export function curtain(w, h, tie = .42, pleats = 7) {
   const g = new THREE.PlaneGeometry(w, h, pleats * 8, 18), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
@@ -67,7 +66,7 @@ export function curtain(w, h, tie = .42, pleats = 7) {
 
 /* ---------- plants ---------- */
 const tint = (c) => new THREE.Color(c);
-function leaf(len, wide, bend, base, tip, edge) {   // a creased, arching blade along +y
+function leaf(len, wide, bend, base, tip, edge) {
   const rows = 6, pos = [], col = [], index = [], a = tint(base), b = tint(tip), e = tint(edge ?? tip), c = new THREE.Color();
   for (let j = 0; j <= rows; j++) { const t = j / rows, half = wide / 2 * (Math.sin(Math.PI * Math.min(1, .1 + t * .9)) ** .7), y = len * t * (1 - bend * .25 * t), z = len * bend * t * t * .7;
     [-1, 0, 1].forEach((s) => { pos.push(s * half, y, z - (s ? half * .28 : 0) * -1); c.copy(a).lerp(b, t); if (s && edge != null) c.lerp(e, .8); else if (!s) c.multiplyScalar(.88); col.push(c.r, c.g, c.b); });
@@ -82,7 +81,6 @@ const M4 = (pos, rot, s = 1) => new THREE.Matrix4().compose(pos, new THREE.Quate
 const rnd = (a, b) => a + Math.random() * (b - a);
 function grown(parts) { const m = new THREE.Mesh(mergeGeometries(parts), foliageM()); m.castShadow = m.receiveShadow = true; return m; }
 
-/** upright sword leaves with pale edges */
 export function snakePlant(n = 11, height = 1, radius = .16, box) {
   const parts = [];
   for (let k = 0; k < n; k++) { const a = k * 2.4, r = radius * Math.sqrt((k + .5) / n), h = height * rnd(.62, 1);
@@ -106,8 +104,6 @@ export function bush(radius = .2, n = 34, { base = 0x2f7238, tip = 0x7cc458, lon
   return grown(parts);
 }
 
-/** a tall house plant: broad leaves on arching stems */
-// one flat, slightly cupped flower: `n` petals in a single small mesh, cheap enough for whole heads of them
 function blossom(at, dir, r, n, color, eye, { round = .55, cup = .25, deep } = {}) {
   const pos = [0, 0, 0], col = [], index = [], c = tint(color).multiplyScalar(1.3), d = tint(deep ?? color).multiplyScalar(1.3), q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), dir.clone().normalize()), spin = rnd(0, 6);
   col.push(d.r, d.g, d.b);
@@ -120,13 +116,12 @@ function blossom(at, dir, r, n, color, eye, { round = .55, cup = .25, deep } = {
   return out;
 }
 const onDome = (k, n, low = .95) => { const y = 1 - (k + .5) / n * low, r = Math.sqrt(Math.max(0, 1 - y * y)), a = k * 2.4 + 1; return V3(Math.cos(a) * r, y, Math.sin(a) * r); };
-/** a head of tiny florets, like ixora, pentas or lantana */
 function head(at, dir, r, count, n, colors, size) { const out = [], up = dir.clone().normalize(); for (let k = 0; k < count; k++) { const d = onDome(k, count, .8).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), up)); out.push(...blossom(at.clone().addScaledVector(d, r), d, size, n, colors[k * colors.length / count | 0], null, { round: .35, cup: .1 })); } return out; }
 function leaves(radius, n, { base, tip, long, wide, tall = 1.1, spill = 0 }) { const parts = [];
   for (let k = 0; k < n; k++) { const y = 1 - (k + .5) / n * (1.25 + spill), r = Math.sqrt(Math.max(.12, 1 - y * y)), a = k * 2.4 + rnd(-.2, .2), tilt = Math.acos(Math.max(-1, y)) * .92;
     parts.push(leaf(radius * long * rnd(.9, 1.25), radius * wide, rnd(.3, .8), base, tip).applyMatrix4(M4(V3(Math.cos(a) * r * radius * .55, radius * (.55 + y * .55) * tall, Math.sin(a) * r * radius * .55), new THREE.Euler(tilt, -a + Math.PI / 2, 0, 'YXZ')))); }
   parts.push(painted(new THREE.IcosahedronGeometry(radius * .62, 1), base).applyMatrix4(M4(V3(0, radius * .62 * tall, 0), new THREE.Euler(), V3(1, tall, 1)))); return parts; }
-/** the plants on her own balcony, each with its own leaf and flower; the origin is the soil */
+/** the origin is the soil */
 export function potted(kind, R = .165) {
   const spots = (n, out, tall, low, f) => { for (let k = 0; k < n; k++) { const d = onDome(k, n, low); f(V3(d.x * R * out, R * (.6 + d.y * .95) * tall, d.z * R * out), d, k); } };
   let P;
@@ -149,7 +144,7 @@ export function potted(kind, R = .165) {
     spots(16, 1.12, 1.4, .95, (p, d) => P.push(...blossom(p, d, R * .15, 5, 0xffffff, 0xf4e6a0, { round: .3, cup: .35 }))); }
   else if (kind === 'lantana') { P = leaves(R, 38, { base: 0x35753a, tip: 0x74b052, long: .6, wide: .36, tall: 1.05 });
     spots(10, 1.14, 1.1, .95, (p, d) => P.push(...head(p, d, R * .19, 12, 4, [0xffa21a, 0xff7a1f, 0xe8321f], R * .14))); }
-  else { P = [];   // rain lily: a tuft of grass with pink stars held above it
+  else { P = [];
     for (let k = 0; k < 34; k++) { const a = k * 2.4, r = R * .5 * Math.sqrt(k / 34); P.push(leaf(R * rnd(1.5, 2.2), R * .085, rnd(.35, 1.0), 0x3f8a3c, 0x8fd060).applyMatrix4(M4(V3(Math.cos(a) * r, 0, Math.sin(a) * r), new THREE.Euler(rnd(.05, .45), -a + Math.PI / 2, 0, 'YXZ')))); }
     for (let k = 0; k < 7; k++) { const a = k * 2.4, h = R * rnd(1.5, 2.15), at = V3(Math.cos(a) * R * .75, h, Math.sin(a) * R * .75), c = new THREE.QuadraticBezierCurve3(V3(Math.cos(a) * .02, 0, Math.sin(a) * .02), V3(Math.cos(a) * .04, h * .7, Math.sin(a) * .04), at); P.push(painted(new THREE.TubeGeometry(c, 5, .004, 3), 0x6fae50), ...blossom(at, V3(Math.cos(a) * .7, 1, Math.sin(a) * .7), R * .34, 6, 0xff86bd, 0xffd84a, { round: .5, cup: .6, deep: 0xfff0f4 })); } }
   return grown(P);
@@ -162,7 +157,6 @@ export function broadleaf(n = 11, height = 1.2, { base = 0x2a6a3a, tip = 0x5fae5
   return grown(parts);
 }
 
-/** leaves along a curve, for a climber or a trailing plant */
 export function trail(curve, n, size, { base = 0x3b7f3c, tip = 0x86c95c, flower, thick = .012 } = {}) {
   const parts = [painted(new THREE.TubeGeometry(curve, 40, thick, 5), 0x4f7a3a)];
   for (let k = 0; k < n; k++) { const p = curve.getPoint((k + .5) / n);
@@ -173,7 +167,6 @@ export function trail(curve, n, size, { base = 0x3b7f3c, tip = 0x86c95c, flower,
 
 /* ---------- light ---------- */
 let envDay, envNight;
-/** a tiny painted sky-and-room for reflections and soft ambient light */
 export const surroundings = (night) => {
   const make = () => { const t = canvasTex(256, 128, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h); (night ? [[0, '#2b3a80'], [.5, '#43407a'], [1, '#4a3348']] : [[0, '#ffffff'], [.45, '#e6eef8'], [.55, '#e9d9c4'], [1, '#a98c70']]).forEach(([s, c]) => gr.addColorStop(s, c)); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -182,7 +175,7 @@ export const surroundings = (night) => {
   return night ? (envNight ||= make()) : (envDay ||= make());
 };
 
-/** sunlight through a window, lying on the floor as bright panes. Corners run round the patch in world x, z */
+/** corners run round the patch in world x, z */
 export function sunPatch([a, b, c, d], cols, rows, color, opacity, y = .045) {
   const t = canvasTex(256, 256, (g, w, h) => { const inset = 7; g.shadowColor = '#fff'; g.shadowBlur = 9; g.fillStyle = '#fff';
     for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) g.fillRect(12 + i * (w - 24) / cols + inset, 12 + j * (h - 24) / rows + inset, (w - 24) / cols - inset * 2, (h - 24) / rows - inset * 2);
@@ -193,8 +186,7 @@ export function sunPatch([a, b, c, d], cols, rows, color, opacity, y = .045) {
 }
 
 /* ---------- a view through a window ----------
-   One flat pane that works out where each painted layer would be seen, so the city slides behind the frame as the
-   camera moves, from inside the room and from the diorama alike, without anything standing outside the walls. */
+   One flat pane that slides its painted layers as the camera moves, so nothing has to stand outside the walls */
 export function viewPane(w, h, { layers, depths, margin, clouds, rain = 0, shine = 0, shift = 0, crisp = false }) {
   const n = layers.length;
   const m = new THREE.ShaderMaterial({
@@ -220,7 +212,7 @@ const hull = (pts) => { pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr
   const half = (list) => { const out = []; for (const p of list) { while (out.length > 1 && cross(out[out.length - 2], out[out.length - 1], p) <= 0) out.pop(); out.push(p); } out.pop(); return out; }; return half(pts).concat(half([...pts].reverse())); };
 const rootOf = (o, toggled) => { for (let p = o; p; p = p.parent) if (toggled.has(p)) return p; return null; };
 
-/** soft dark pools where things meet the floor and the walls. Every hideable group gets its own, so they leave together */
+/** every hideable group gets its own, so they disappear together */
 export function contactShadows(scene, toggled, RX, RZ, WH, color, strength, gap = .045, holes = {}) {
   scene.updateMatrixWorld(true);
   const PX = 56, faces = [
@@ -247,8 +239,8 @@ export function contactShadows(scene, toggled, RX, RZ, WH, color, strength, gap 
     }
   });
   let k = 0;
-  for (const { f, root, c, g } of sheets.values()) { const cut = holes[f.name];   // no shade on the open window
-    if (cut) { const list = cut.rect ? [cut.rect] : cut.xs.map((x) => ({ x, y: cut.y, w: cut.w * 2, h: cut.hs + cut.w * 1.3 })); for (const r of list) g.clearRect((f.w / 2 + r.x - r.w / 2) * PX, (WH - r.y - r.h) * PX, r.w * PX, r.h * PX); } // keep only the part with something on it: a see-through sheet costs the same wherever it is empty
+  for (const { f, root, c, g } of sheets.values()) { const cut = holes[f.name];
+    if (cut) { const list = cut.rect ? [cut.rect] : cut.xs.map((x) => ({ x, y: cut.y, w: cut.w * 2, h: cut.hs + cut.w * 1.3 })); for (const r of list) g.clearRect((f.w / 2 + r.x - r.w / 2) * PX, (WH - r.y - r.h) * PX, r.w * PX, r.h * PX); } // empty transparent areas cost as much as full ones
     const { data } = g.getImageData(0, 0, c.width, c.height); let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
     for (let y = 0, p = 3; y < c.height; y++) for (let x = 0; x < c.width; x++, p += 4) if (data[p] > 3) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
     if (x1 < 0) continue; x1++; y1++; const part = document.createElement('canvas'); part.width = x1 - x0; part.height = y1 - y0; part.getContext('2d').drawImage(c, -x0, -y0);
@@ -257,7 +249,7 @@ export function contactShadows(scene, toggled, RX, RZ, WH, color, strength, gap 
     f.place(m, k++ % 12); m.renderOrder = 1; m.userData.live = true; m.raycast = () => {}; const holder = root ?? (f.name === 'floor' ? scene : scene.userData.walls[f.name]); scene.add(m); m.updateMatrixWorld(true); holder.attach(m); }
 }
 
-/** metal and glass keep the full material and real reflections; everything matte gets a far cheaper one that looks the same */
+/** only metal and glass keep the full material, the rest gets a cheaper one that looks the same */
 export function simplify(scene, night) {
   const matte = new Map();
   scene.traverse((o) => { const m = o.material; if (!m?.isMeshStandardMaterial) return;
@@ -266,7 +258,7 @@ export function simplify(scene, night) {
     o.material = matte.get(m); });
 }
 
-/** fold everything that never moves into one mesh per surface: hundreds of draw calls become a few dozen */
+/** merges everything still into one mesh per surface: hundreds of draw calls become a few dozen */
 export function mergeStill(scene, toggled) {
   scene.updateMatrixWorld(true); const bins = new Map(), inv = new Map(), rel = new THREE.Matrix4(), tick = (n) => Math.round((n ?? 0) * 10);
   (function visit(o, root) {

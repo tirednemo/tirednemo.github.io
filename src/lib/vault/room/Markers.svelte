@@ -11,7 +11,6 @@
 		onfocus
 	}: {
 		items: Item[];
-		/** where each item is on the screen, in the same order */
 		marks: Mark[];
 		arrows: Arrow[];
 		seen: Set<Item>;
@@ -20,7 +19,6 @@
 	} = $props();
 </script>
 
-<!-- arrows lying on the floor, like in a street view -->
 {#each arrows as arrow, i (i)}
 	{#if arrow.show}
 		<button

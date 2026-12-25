@@ -1,13 +1,11 @@
 type Zoom = {
-	/** a pinch or ctrl+wheel, as a share of the present zoom */
+	/** a share of the present zoom */
 	by: (share: number) => void;
-	/** ctrl with + or -, a fixed step */
 	step: (amount: number) => void;
-	/** ctrl+0 */
 	reset: () => void;
 };
 
-/** pinch, ctrl+wheel and ctrl +/- zoom the room and not the browser page, until the returned function is called */
+/** makes pinch, ctrl+wheel and ctrl +/- zoom the room instead of the page. Returns the undo */
 export function takeOverPageZoom({ by, step, reset }: Zoom) {
 	const stop = (e: Event) => e.preventDefault();
 
