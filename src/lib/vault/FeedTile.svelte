@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { isNight } from '#lib/dhaka.ts';
 	import Static from '#lib/Static.svelte';
-	import type { Cam } from './cams.ts';
+	import { still, type Cam } from './cams.ts';
 
 	let {
 		cam,
+		time,
 		index,
 		compact = false,
 		current = false,
@@ -12,6 +12,8 @@
 		onclick
 	}: {
 		cam: Cam;
+		/** a ticking clock, so the picture changes with the room */
+		time: Date;
 		index: number;
 		compact?: boolean;
 		current?: boolean;
@@ -25,17 +27,14 @@
 		current ? 'border-theme' : 'border-line',
 		onclick && 'group hover:border-theme'
 	]);
+	const picture = $derived(still(cam, time));
 	const label = $derived(`CAM 0${index + 1} · ${cam.name}`);
 </script>
 
 {#snippet feed()}
 	{#if cam.image}
 		<!-- a still of the room, with a faint flicker so it reads as live -->
-		<img
-			src={isNight() ? (cam.night ?? cam.image) : cam.image}
-			alt=""
-			class="absolute inset-0 size-full object-cover"
-		/>
+		<img src={picture} alt="" class="absolute inset-0 size-full object-cover" />
 		<Static class="opacity-[0.14] mix-blend-screen" />
 		<span class="absolute inset-0 scanlines opacity-40"></span>
 	{:else}

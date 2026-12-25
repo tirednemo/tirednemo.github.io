@@ -1,26 +1,37 @@
 <script lang="ts">
+	import ChevronUp from '@lucide/svelte/icons/chevron-up';
 	import Compass from '@lucide/svelte/icons/compass';
 	import MapPin from '@lucide/svelte/icons/map-pin';
 	import Minimize2 from '@lucide/svelte/icons/minimize-2';
 	import Minus from '@lucide/svelte/icons/minus';
 	import PanelRight from '@lucide/svelte/icons/panel-right';
+	import Volume from '@lucide/svelte/icons/volume-2';
+	import VolumeOff from '@lucide/svelte/icons/volume-x';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { Canvas } from '@threlte/core';
 	import { onMount, tick, untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { NoToneMapping, PCFShadowMap } from 'three';
-	import { dhakaStamp, isNight } from '#lib/dhaka.ts';
+	import { activityNow, dhakaStamp, isNight } from '#lib/dhaka.ts';
+	import { setVolume, sound, toggleMute } from '#lib/sound.svelte.ts';
 	import Static from '#lib/Static.svelte';
+	import { ambient, muffle, playEffect, setLevel, type Ambient } from './audio.ts';
 	import { cams } from './cams.ts';
 	import FeedTile from './FeedTile.svelte';
+	import Popup from './Popup.svelte';
 	import RoomScene from './RoomScene.svelte';
-	import type { Item, Mark, Room, View } from './scenes.js';
+	import type { Arrow, Item, Mark, Room, View } from './scenes.js';
 
 	let { index: first = 0 }: { index?: number } = $props();
 
 	let index = $state(untrack(() => first));
 	let roomAt = $state.raw<(index: number) => Room>();
-	const room = $derived(roomAt?.(index) as Room);
+	let lookKey: ((index: number) => string) | undefined;
+	let look = $state('');
+	const room = $derived.by(() => {
+		void look;
+		return roomAt?.(index) as Room;
+	});
 	let loaded = $state(false);
 	let failed = $state(false);
 	let active = $state.raw<Item | null>(null);
@@ -34,6 +45,12 @@
 	let surface: HTMLElement;
 	let sidebar = $state(false);
 	let inside = $state(false);
+	// where you stand once inside: 0 in the middle, 1 to 4 in the corners
+	let spot = $state(0);
+	let facing = 0;
+	const arrows = $state<Arrow[]>(
+		Array.from({ length: 5 }, () => ({ x: 0, y: 0, show: false, turn: 0, size: 1 }))
+	);
 
 	const start: View = { yaw: -40, pitch: -6, zoom: 1 };
 	const view = $state<View>({ ...start });
@@ -42,9 +59,13 @@
 
 	type Step = { yaw?: number; pitch?: number; zoom?: number };
 
+	const wrap = (angle: number) => ((((angle + 180) % 360) + 360) % 360) - 180;
+
 	function nudge(step: Step, times = 1) {
 		// turning all the way round wraps; looking up and down stops short of the poles
-		view.yaw = ((((view.yaw + (step.yaw ?? 0) * times + 180) % 360) + 360) % 360) - 180;
+		view.yaw = wrap(view.yaw + (step.yaw ?? 0) * times);
+		// with your back in a corner there is a quarter turn to look around in
+		if (spot) view.yaw = wrap(facing + Math.min(45, Math.max(-45, wrap(view.yaw - facing))));
 		view.pitch = Math.min(
 			limits.pitch,
 			Math.max(-limits.pitch, view.pitch + (step.pitch ?? 0) * times)
@@ -82,6 +103,7 @@
 			// with nothing left to back out of, Escape goes on to close the window
 			if (!active && !inside) return;
 			if (active) home();
+			else if (spot) walk(0);
 			else inside = false;
 			e.preventDefault();
 			return;
@@ -142,15 +164,39 @@
 	});
 
 	function reset() {
-		Object.assign(view, start, room?.look);
+		if (spot) Object.assign(view, { yaw: facing, pitch: -14, zoom: 1 });
+		else Object.assign(view, start, room?.look);
+	}
+
+	/** go and stand somewhere else in the room. In a corner you face the middle of it */
+	function walk(to: number) {
+		spot = to;
+		view.zoom = 1;
+		if (to) {
+			const { x, z } = room.corners[to - 1];
+			facing = (Math.atan2(-x, z) * 180) / Math.PI;
+			reset();
+		} else view.pitch = start.pitch;
+		surface?.focus({ preventScroll: true });
+	}
+
+	// the clock crossed dusk, dawn or a change of what she is doing: the room is built again to match
+	function lookChanged() {
+		look = lookKey!(index);
+		marks = room.items.map(() => ({ x: 0, y: 0, show: false }));
+		active = null;
+		ready = false;
+		seen.clear();
 	}
 
 	function select(i: number) {
 		index = i;
+		look = lookKey!(i);
 		marks = room.items.map(() => ({ x: 0, y: 0, show: false }));
 		active = null;
 		ready = false;
 		inside = false;
+		spot = 0;
 		reset();
 		surface.focus({ preventScroll: true });
 	}
@@ -159,7 +205,8 @@
 		// three.js and the models only load once the vault is opened
 		void (async () => {
 			try {
-				({ roomAt } = await import('./scenes.js'));
+				({ roomAt, lookKey } = await import('./scenes.js'));
+				look = lookKey(index);
 				marks = room.items.map(() => ({ x: 0, y: 0, show: false }));
 				loaded = true;
 				await tick();
@@ -187,7 +234,10 @@
 		// Safari reports a pinch as a gesture
 		document.addEventListener('gesturestart', stop);
 		document.addEventListener('gesturechange', stop);
-		const clock = setInterval(() => (time = new Date()), 1000);
+		const clock = setInterval(() => {
+			time = new Date();
+			if (lookKey && lookKey(index) !== look) lookChanged();
+		}, 1000);
 		return () => {
 			clearInterval(clock);
 			window.removeEventListener('wheel', pinch);
@@ -203,6 +253,9 @@
 		active = item;
 		ready = false;
 		seen.add(item);
+		if (item.sound) playEffect(item.sound);
+		// in the click itself, or a browser takes it for a pop-up
+		if (item.link && !item.kind) window.open(item.link, '_blank', 'noopener,noreferrer');
 		setTimeout(() => {
 			if (active !== item) return;
 			ready = true;
@@ -215,6 +268,32 @@
 		ready = false;
 		surface?.focus({ preventScroll: true });
 	}
+
+	// what the room sounds like: where it is, and what time it is in Dhaka
+	function bed(): Ambient {
+		const night = isNight();
+		// typing and voices only while there are people in the office
+		if (index === 0) return activityNow() === 'away' ? 'gpDay' : 'gpNight';
+		if (index === 1) return night ? 'rain' : 'iutDay';
+		if (activityNow() === 'sleep') return 'sleep';
+		return night ? 'studioNight' : 'studioDay';
+	}
+
+	$effect(() => {
+		void index;
+		void look;
+		ambient(loaded ? bed() : null);
+		return () => ambient(null);
+	});
+	// a card open dulls the ambient so its effect comes through
+	$effect(() => setLevel(sound.volume));
+	$effect(() => muffle(!!active?.kind && ready));
+	$effect(() => {
+		if (!room) return;
+		const scene = room.scene;
+		scene.userData.cue = playEffect;
+		return () => delete scene.userData.cue;
+	});
 
 	const pad =
 		'flex size-9 items-center justify-center rounded-full border-2 border-white/60 bg-bg/70 text-white backdrop-blur-sm select-none touch-none hover:border-theme active:bg-theme active:text-bg';
@@ -252,7 +331,7 @@
 	onkeyup={keyup}
 	class={[
 		'relative min-h-0 flex-1 overflow-hidden bg-linear-to-b font-mono outline-none',
-		isNight() ? 'from-[#0b1030] to-[#2f3f75]' : 'from-[#bfe6ff] to-[#fff4c4]'
+		look.startsWith('true') ? 'from-[#0b1030] to-[#2f3f75]' : 'from-[#bfe6ff] to-[#fff4c4]'
 	]}
 	bind:clientWidth={boxWidth}
 	bind:clientHeight={boxHeight}
@@ -267,8 +346,37 @@
 				colorManagementEnabled={false}
 				toneMapping={NoToneMapping}
 			>
-				<RoomScene {room} {inside} {active} {marks} {view} />
+				<RoomScene {room} {inside} {active} {marks} {view} {spot} {arrows} />
 			</Canvas>
+		</div>
+
+		<div
+			class="absolute bottom-3 left-3 z-10 flex h-9 items-center gap-2 rounded-full border-2 border-white/60 bg-bg/70 pr-3 backdrop-blur-sm"
+		>
+			<button
+				type="button"
+				onclick={toggleMute}
+				aria-label={sound.muted ? 'Unmute' : 'Mute'}
+				aria-pressed={sound.muted}
+				title={sound.muted ? 'Unmute' : 'Mute'}
+				class="flex size-8 items-center justify-center rounded-full text-white hover:text-theme"
+			>
+				{#if sound.muted}
+					<VolumeOff class="size-4" />
+				{:else}
+					<Volume class="size-4" />
+				{/if}
+			</button>
+			<input
+				type="range"
+				min="0"
+				max="1"
+				step="0.05"
+				value={sound.volume}
+				oninput={(e) => setVolume(e.currentTarget.valueAsNumber)}
+				aria-label="Volume"
+				class="w-20 accent-theme"
+			/>
 		</div>
 
 		{#if !inside}
@@ -277,6 +385,7 @@
 				class="group absolute inset-0 cursor-zoom-in"
 				aria-label="Step inside the room"
 				onclick={() => {
+					spot = 0;
 					reset();
 					inside = true;
 					surface.focus();
@@ -311,6 +420,29 @@
 				tabindex="-1"
 			></button>
 		{/if}
+
+		<!-- arrows lying on the floor, like in a street view -->
+		{#each arrows as arrow, i (i)}
+			{#if arrow.show && inside && !active}
+				<button
+					type="button"
+					onclick={() => walk(i)}
+					aria-label={i ? `Walk to corner ${i}` : 'Walk to the middle'}
+					title={i ? 'Walk to this corner' : 'Walk to the middle'}
+					style:left="{arrow.x}px"
+					style:top="{arrow.y}px"
+					style:transform="scale({arrow.size})"
+					class="group absolute -mt-8 -ml-8 flex size-16 items-center justify-center"
+				>
+					<span
+						class="flex size-16 items-center justify-center rounded-full border-2 border-theme bg-bg/70 text-theme group-hover:bg-theme group-hover:text-bg group-focus-visible:border-theme"
+						style:transform="perspective(160px) rotateX(52deg) rotateZ({arrow.turn}deg)"
+					>
+						<ChevronUp class="size-11" strokeWidth={3.5} />
+					</span>
+				</button>
+			{/if}
+		{/each}
 
 		{#each room.items as item, i (item)}
 			{#if marks[i]?.show && inside && !active}
@@ -366,6 +498,7 @@
 				{#each cams as cam, i (cam.name)}
 					<FeedTile
 						{cam}
+						{time}
 						index={i}
 						compact
 						current={i === index}
@@ -412,29 +545,8 @@
 			</div>
 		{/if}
 
-		{#if active && ready}
-			<div
-				role="dialog"
-				aria-label={active.title}
-				style={cardPosition}
-				class="absolute w-72 max-w-[calc(100%-1.5rem)] border-2 border-theme bg-surface p-4 shadow-hard max-sm:top-16 max-sm:left-3"
-			>
-				<span class="bg-theme px-1.5 py-0.5 text-[10px] font-bold text-bg">
-					{active.tag.toUpperCase()}
-				</span>
-				<h3 class="mt-2.5 font-heading text-xl leading-tight font-extrabold text-white">
-					{active.title}
-				</h3>
-				<p class="mt-2 text-xs leading-5 text-soft">{active.text}</p>
-				<button
-					bind:this={card}
-					type="button"
-					onclick={home}
-					class="mt-3.5 bg-theme px-3 py-1.5 text-xs font-bold text-bg"
-				>
-					BACK TO ROOM
-				</button>
-			</div>
+		{#if active?.kind && ready}
+			<Popup item={active} back={home} style={cardPosition} bind:focus={card} />
 		{/if}
 	{:else}
 		<div class="absolute inset-0 bg-[#101010]">

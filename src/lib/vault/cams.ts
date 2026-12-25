@@ -1,9 +1,18 @@
-/** a camera with a built room has stills for its tile, by day and after dark */
-export type Cam = { name: string; image?: string; night?: string };
+import { activityNow, dhakaNow, isNight, type Activity } from '../dhaka.ts';
+
+/** a camera with a built room has stills for its tile: `at` lists what it can catch her doing, one still for each */
+export type Cam = { name: string; image?: string; at?: Activity[] };
 
 export const cams: Cam[] = [
-	{ name: 'GP HOUSE', image: '/vault/gp-house.jpg', night: '/vault/gp-house-night.jpg' },
-	{ name: 'IUT', image: '/vault/iut.jpg', night: '/vault/iut-night.jpg' },
-	{ name: 'WORKSTATION', image: '/vault/workstation.jpg', night: '/vault/workstation-night.jpg' },
-	{ name: 'STUDIO', image: '/vault/studio.jpg', night: '/vault/studio-night.jpg' }
+	{ name: 'GP HOUSE', image: 'gp-house', at: ['away'] },
+	{ name: 'IUT', image: 'iut' },
+	{ name: 'WORKSTATION', image: 'workstation', at: ['desk', 'water'] },
+	{ name: 'STUDIO', image: 'studio', at: ['sleep', 'phone', 'ukulele'] }
 ];
+
+/** the tile's picture for this moment, like /vault/studio-phone-night.jpg */
+export function still({ image, at }: Cam, date: Date) {
+	const now = dhakaNow(date);
+	const doing = activityNow(now);
+	return `/vault/${image}${at?.includes(doing) ? `-${doing}` : ''}${isNight(now) ? '-night' : ''}.jpg`;
+}

@@ -2,14 +2,16 @@
 	import { T, useTask, useThrelte } from '@threlte/core';
 	import { untrack } from 'svelte';
 	import * as THREE from 'three';
-	import type { Item, Mark, Room, View } from './scenes.js';
+	import type { Arrow, Item, Mark, Room, View } from './scenes.js';
 
 	let {
 		room,
 		inside,
 		active,
 		marks,
-		view
+		view,
+		spot,
+		arrows
 	}: {
 		room: Room;
 		/** false: the diorama seen from outside. true: standing in the room, looking around */
@@ -18,6 +20,10 @@
 		marks: Mark[];
 		/** where the viewer is looking, once inside */
 		view: View;
+		/** where you stand: 0 is the middle of the room, 1 to 4 are its corners */
+		spot: number;
+		/** one for each spot you could walk to */
+		arrows: Arrow[];
 	} = $props();
 
 	const { size, dpr, invalidate, renderer } = useThrelte();
@@ -30,7 +36,9 @@
 		at: new THREE.Vector3(-0.3, 1.2, 0)
 	};
 	const home = $derived(room.home ?? defaultHome);
-	const eye = $derived(room.eye ?? new THREE.Vector3(0, 1.6, 0));
+	const middle = $derived(room.eye ?? new THREE.Vector3(0, 1.6, 0));
+	const spots = $derived([middle, ...room.corners]);
+	const eye = new THREE.Vector3();
 
 	let camera = $state.raw<THREE.PerspectiveCamera>();
 	const outsidePos = new THREE.Vector3();
@@ -56,7 +64,8 @@
 	}
 	$effect(() => {
 		void room;
-		untrack(() => walls(false));
+		// a room rebuilt while someone stands in it keeps its walls up
+		untrack(() => walls(inside && blend > 0.8));
 		fresh = true;
 	});
 
@@ -64,6 +73,7 @@
 	function warmUp(camera: THREE.Camera) {
 		fresh = room.scene.userData.cold = false;
 		const culled: THREE.Object3D[] = [];
+		const was = up;
 		walls(true);
 		room.scene.traverse((o) => {
 			if (!o.frustumCulled) return;
@@ -72,7 +82,7 @@
 		});
 		renderer.render(room.scene, camera);
 		for (const o of culled) o.frustumCulled = true;
-		walls(false);
+		if (!was) walls(false);
 		// a slow start says nothing about how the device keeps up afterwards
 		calm = performance.now() + 2000;
 	}
@@ -137,11 +147,17 @@
 		if (blend !== was && show !== up) walls(show);
 		const mix = blend * blend * (3 - 2 * blend);
 
+		// walk to the chosen spot. Things are looked at from the middle, where their close-ups were framed
+		const goal = active ? middle : spots[spot];
+		if (!blend || reduce) eye.copy(goal);
+		else eye.lerp(goal, 1 - Math.exp(-step * 3.5));
+		const walking = eye.distanceTo(goal) > 0.01;
+
 		let yaw = view.yaw;
 		let pitch = view.pitch;
 		let fov = insideFov(aspect) / view.zoom;
 		if (active) {
-			direction.copy(active.at).sub(eye);
+			direction.copy(active.at).sub(middle);
 			yaw = deg(Math.atan2(direction.x, -direction.z));
 			pitch = deg(Math.atan2(direction.y, Math.hypot(direction.x, direction.z)));
 			fov = active.fov ?? 34;
@@ -152,6 +168,7 @@
 		const turn = ((yaw - now.yaw + 540) % 360) - 180;
 		moving =
 			blend !== +inside ||
+			(blend > 0 && walking) ||
 			(blend > 0 && Math.abs(turn) + Math.abs(pitch - now.pitch) + Math.abs(fov - now.fov) > 0.05);
 		now.yaw += turn * ease;
 		now.pitch += (pitch - now.pitch) * ease;
@@ -190,10 +207,33 @@
 			mark.x = ((point.x + 1) / 2) * width;
 			mark.y = ((1 - point.y) / 2) * height;
 		});
+		arrows.forEach((arrow, i) => {
+			if ((!settled || walking || active) && !arrow.show) return;
+			// from a corner, the far one is reached through the middle
+			const here = i === spot || (spot > 0 && i > 0 && Math.abs(i - spot) === 2);
+			direction.copy(spots[i]).sub(eye).setY(0);
+			const reach = Math.min(direction.length() * 0.55, eye.y * 1.75);
+			point.copy(eye).addScaledVector(direction.normalize(), reach).setY(0.05).project(camera!);
+			arrow.show =
+				settled &&
+				!walking &&
+				!active &&
+				!here &&
+				point.z < 1 &&
+				Math.abs(point.x) < 0.94 &&
+				point.y < 0.9;
+			arrow.x = ((point.x + 1) / 2) * width;
+			// one right under your feet waits at the bottom of the picture
+			arrow.y = ((1 - Math.max(point.y, -0.72)) / 2) * height;
+			arrow.turn = deg(Math.atan2(direction.x, -direction.z)) - now.yaw;
+			arrow.size = Math.min(1.5, view.zoom);
+		});
 		invalidate();
 	}
 	useTask(frame, { autoInvalidate: false });
 </script>
 
 <T.PerspectiveCamera makeDefault near={0.1} far={100} bind:ref={camera} />
-<T is={room.scene} />
+{#key room.scene}
+	<T is={room.scene} />
+{/key}

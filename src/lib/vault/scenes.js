@@ -3,8 +3,10 @@
 // Kept dense and untyped on purpose: it is scene-building code, not app logic. Types live in scenes.d.ts.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { isNight } from '../dhaka.ts';
-import { activityNow, chibi, stand } from './chibi.ts';
+import { activityNow, isNight } from '../dhaka.ts';
+import { corkboard } from '../apps/corkboard-data.ts';
+import { links } from '../links.ts';
+import { chibi, stand } from './chibi.ts';
 import { broadleaf, bush, canvasTex, contactShadows, curtain, drape, mergeStill, pillow, simplify, snakePlant, potted, softBox, sunPatch, trail } from './kit.js';
 import { campusView, dhakaView, gardenView } from './views.js';
 
@@ -12,6 +14,8 @@ import { campusView, dhakaView, gardenView } from './views.js';
 THREE.ColorManagement.enabled = false;
 
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  /** where a point on a group ends up in the room, for the sparkles that sit on things */
+  const world = (g, x, y, z) => { g.updateWorldMatrix(true, false); return g.localToWorld(V3(x, y, z)); };
   const rnd = (a, b) => a + Math.random() * (b - a);
 
   let S = new THREE.Scene(); // the scene currently being built
@@ -153,10 +157,11 @@ THREE.ColorManagement.enabled = false;
     place(tall ? snakePlant(13, 1.15, .19) : broadleaf(13, 1.15), 0, .5, 0, g); return g; }
   function smallPot(x, y, z, s, parent, { pot = 0xd9693f, plant } = {}) { const g = new THREE.Group(); g.position.set(x, y, z); g.scale.setScalar(s); parent.add(g);
     lathe([[0, 0], [.075, 0], [.1, .15], [.115, .15], [.115, .195], [.095, .195], [.09, .17], [0, .17]], mat(pot, { roughness: .7 }), 0, 0, 0, g, 18); place(plant || bush(.13, 20), 0, .16, 0, g); return g; }
-  function officeChair(x, z, ry, seat, parent, lift = 0, { frame = 0xf2f3f5, back = 0xe4e6ea, low } = {}) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; (parent || S).add(g); const w = mat(frame, { roughness: .4 }), dark = mat(0x2b3140, { roughness: .5 });
+  function officeChair(x, z, ry, seat, parent, lift = 0, { frame = 0xf2f3f5, back = 0xe4e6ea, low, lean = 0 } = {}) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; (parent || S).add(g); const w = mat(frame, { roughness: .4 }), dark = mat(0x2b3140, { roughness: .5 });
     cyl(.03, .035, .36 + lift, w, 0, .27 + lift / 2, 0, g, 12); for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5, l = box(.3, .035, .05, w, Math.cos(a) * .15, .075, Math.sin(a) * .15, g); l.rotation.y = -a; ball(.035, dark, Math.cos(a) * .29, .035, Math.sin(a) * .29, g); }
     puffy(.56, .15, .54, mat(seat, { roughness: .9 }), 0, .5 + lift, 0, g, .75, .7);
-    const b = add(new THREE.Mesh(backShell(), mat(back, { roughness: .6, side: THREE.DoubleSide })), 0, .92 + lift, -.24, g); b.rotation.x = -.1; if (low) { b.scale.y = .42; b.position.y = .74 + lift; } box(.07, .3, .035, w, 0, .62 + lift, -.265, g);
+    const rest = new THREE.Group(); rest.position.set(0, .5 + lift, -.24); rest.rotation.x = -lean; g.add(rest);   // hinged at the back of the seat
+    const b = add(new THREE.Mesh(backShell(), mat(back, { roughness: .6, side: THREE.DoubleSide })), 0, .42, 0, rest); b.rotation.x = -.1; if (low) { b.scale.y = .42; b.position.y = .24; } box(.07, .3, .035, w, 0, .12, -.025, rest);
     [-1, 1].forEach((k) => { box(.035, .2, .035, w, k * .285, .62 + lift, .02, g); box(.055, .035, .27, dark, k * .285, .73 + lift, .02, g); }); return g; }
   let backG; const backShell = () => backG ||= (() => { const g = new THREE.SphereGeometry(1, 18, 12), p = g.attributes.position, e = (v, k) => Math.sign(v) * Math.abs(v) ** k; for (let i = 0; i < p.count; i++) { const x = e(p.getX(i), .55) * .255, y = e(p.getY(i), .55) * .33; p.setXYZ(i, x, y, p.getZ(i) * .035 + x * x * 1.3); } g.computeVertexNormals(); return g; })();
 
@@ -201,7 +206,7 @@ THREE.ColorManagement.enabled = false;
       p(b, [[118, 54], [156, 54], [112, 90], [92, 90]]); p(b, [[24, 48], [48, 50], [26, 62], [14, 62]]); g.fillStyle = night ? '#ffe2a0' : '#6aa6d0'; for (let x = 70; x < 210; x += 13) { g.beginPath(); g.arc(x, 47, 3, 0, 7); g.fill(); } });
     const jet = plane(.9, .34, new THREE.MeshBasicMaterial({ map: jetT, transparent: true, depthWrite: false }), 0, 3.2, .015, glass); jet.visible = false; jet.castShadow = false; live(jet);
     const strobe = ball(.025, new THREE.MeshBasicMaterial({ color: 0xff3b3b }), .02, -.04, .01, jet); strobe.castShadow = false;
-    const flight = { next: 6, on: false, dir: 1 };
+    const flight = { next: 6, on: false, dir: 1 }, hall = S;   // hall: the sound is cued on the scene, which the room view wires up
     const curtainWall = (len, g, z) => { const steel = mat(0xf4f6f8, { roughness: .4 }), cable = mat(0x2a3038, { roughness: .5 }), chrome = mat(0x9aa3ae, { metalness: .7, roughness: .3 }), n = Math.round(len / 1.12);
       for (let i = 0; i <= n; i++) { const x = -len / 2 + i * len / n, post = i % 3 === 0; if (post) box(.14, WH, .12, steel, Math.min(len / 2 - .07, Math.max(-len / 2 + .07, x)), WH / 2, z + .07, g); else box(.022, WH, .022, cable, x, WH / 2, z + .03, g);
         if (!post) [.62, 1.72, 2.82, 3.85].forEach((y) => { [.78, -.78].forEach((a) => { box(.17, .02, .02, chrome, x, y, z + .05, g).rotation.z = a; }); [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([a, b]) => ball(.021, cable, x + a * .06, y + b * .06, z + .062, g)); }); }
@@ -227,7 +232,7 @@ THREE.ColorManagement.enabled = false;
     /* ---------- floor zones ---------- */
 
     /* ---------- meeting nook: SSO whiteboard, long white table, orange chairs ---------- */
-    const board = new THREE.Group(); board.position.set(-RX + .06, 0, 2.4); board.rotation.y = Math.PI / 2; S.add(board);
+    const board = new THREE.Group(); board.position.set(-RX + .06, 0, 2.5); board.rotation.y = Math.PI / 2; S.add(board);
     const ssoT = canvasTex(1024, 432, (g, w, h) => {
       g.fillStyle = '#16213f'; g.fillRect(0, 0, w, h);
       const pill = (t, x, y, o = {}) => { g.font = '700 15px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; const pw = g.measureText(t).width + 30, ph = 34;
@@ -258,10 +263,12 @@ THREE.ColorManagement.enabled = false;
     { const t = new THREE.Shape([[-.4, -1.4], [.4, -1.4], [.58, -.5], [.58, .5], [.4, 1.4], [-.4, 1.4], [-.58, .5], [-.58, -.5]].map(([x, z]) => new THREE.Vector2(x, z))), tg = new THREE.ExtrudeGeometry(t, { depth: .035, bevelThickness: .012, bevelSize: .012, bevelSegments: 2 }); tg.rotateX(-Math.PI / 2); add(new THREE.Mesh(tg, white), 0, .96, 0, meet); } box(.12, .95, .12, mat(0xb0b6c2, { metalness: .5 }), 0, .48, -.8, meet); box(.12, .95, .12, mat(0xb0b6c2, { metalness: .5 }), 0, .48, .8, meet);
     box(.5, .04, .5, mat(0xb0b6c2, { metalness: .4 }), 0, .02, -.8, meet); box(.5, .04, .5, mat(0xb0b6c2, { metalness: .4 }), 0, .02, .8, meet);
     const conf = add(new THREE.Mesh(new THREE.CylinderGeometry(.14, .16, .05, 3), mat(0x2b3140)), 0, 1.04, 0, meet); conf.rotation.y = .3;
-    [-.6, .2].forEach(z => officeChair(-.72, z, Math.PI / 2, 0xf0902a, meet));
-    // colleague 4 takes notes at the head of the table, looking over at colleague 5, who presents from the near end of the board
+    // colleague 4 takes notes at the head of the table, looking over at colleague 5, who presents from the far end, clear of the diagram.
+    // He is too short for it, so he has borrowed a chair from the table to stand on
+    const meeting = activityNow() === 'away';
+    officeChair(-.72, .2, Math.PI / 2, 0xf0902a, meet); if (meeting) officeChair(-1.35, -1.55, 1.05, 0xf0902a, meet); else officeChair(-.72, -.6, Math.PI / 2, 0xf0902a, meet);
     const NOTES = Math.PI; laptop(0, .985, 1.14, NOTES + Math.PI, meet, 0xd9dce2, canvasTex(320, 200, (g, w, h) => { g.fillStyle = '#fffdf6'; g.fillRect(0, 0, w, h); g.fillStyle = '#1e88e5'; g.fillRect(0, 0, w, 18); g.fillRect(22, 34, 130, 14); g.fillStyle = '#5a6270'; [230, 190, 250, 160, 210, 120].forEach((l, i) => { g.fillRect(40, 66 + i * 21, l, 8); g.fillRect(22, 66 + i * 21, 8, 8); }); }));
-    if (activityNow() === 'away') { stand(meet, 'office-laptop', V3(0, .78, 1.65), NOTES); stand(meet, 'office-board', V3(-1.42, .307, 1.7), 1.05).scale.x = -1; }
+    if (meeting) { stand(meet, 'office-laptop', V3(0, .78, 1.65), NOTES); stand(meet, 'office-board', V3(-1.35, .88, -1.55), 1.05); }
     [-.5, .4].forEach(z => { officeChair(.72, z, -Math.PI / 2, 0xf0902a, meet); });
     officeChair(0, 1.68, NOTES, 0xf0902a, meet, .12, { low: true });
     [[-.2, -.95], [.3, .1]].forEach(([x, z]) => { box(.22, .015, .3, mat(0xfffaf0), x, 1.02, z, meet); });
@@ -276,10 +283,10 @@ THREE.ColorManagement.enabled = false;
     S = BQi; const spot = new THREE.Group(); spot.position.set(-2.9, 0, -RZ + .07); S.add(spot);
     spot.position.x = -2.3;
     const awards = [
-      ['Best Co-Creator', 'NOV 2024', 'AppCity redesign'], ['Most Resilient', 'JAN 2025', 'Fast, adaptive delivery'],
-      ['Most Innovative Mind', 'SEP 2025', 'Faster container builds'], ['Master of All Trades', 'OCT 2025', 'Unblocked the sprint'],
+      ['Best Co-Creator', 'NOV 2024', 'AppCity redesign & CMS'], ['Most Resilient', 'JAN 2025', 'Fast, adaptive delivery'],
+      ['Most Innovative Mind', 'SEP 2025', 'Faster container builds'], ['Master of All Trades', 'OCT 2025', 'Unblocking the sprint'],
       ['Best Co-Creator', 'NOV 2025', 'Staging deploy readiness'], ['Most Resilient', 'NOV 2025', 'Stage deployment pipeline'],
-      ['Best Co-Creator', 'JAN 2026', 'Speed with quality'], ['Most Empowering', 'JUL 2026', 'Catalog and config']];
+      ['Best Co-Creator', 'JAN 2026', 'Speed with quality'], ['Most Empowering', 'JUL 2026', 'GP Cloud config']];
     const gold = mat(0xffc82c, { roughness: .3, emissive: 0x3a2600 }), plinth = mat(0x3b2a1a, { roughness: .6 });
     [3.0, 2.3].forEach((y) => box(2.7, .04, .2, mat(0x6a4428), 0, y, .1, spot));
     const trophyAt = [];
@@ -306,7 +313,7 @@ THREE.ColorManagement.enabled = false;
     cyl(.5, .5, 1.35, mat(0xffffff, { map: flT, roughness: .8 }), colX, .68, colZ);
     const office = activityNow() === 'away';   // Sunday to Thursday, 8:30 to 18:00
     const seatAt = [colX - 1.1, colZ + .16], toBar = Math.atan2(1.1, -.16);
-    [seatAt, [colX - .1, colZ + 1.12]].forEach(([x, z]) => { puffy(.4, .12, .4, white, x, 1.06, z, brk, .1, .7); cyl(.022, .022, 1.04, steelM(), x, .52, z, brk); const footRest = add(new THREE.Mesh(new THREE.TorusGeometry(.13, .012, 6, 20), steelM()), x, .35, z, brk); footRest.rotation.x = Math.PI / 2; cyl(.16, .16, .02, steelM(), x, .012, z, brk); });
+    [seatAt, [colX - .72, colZ + .92]].forEach(([x, z]) => { puffy(.4, .12, .4, white, x, 1.06, z, brk, .1, .7); cyl(.022, .022, 1.04, steelM(), x, .52, z, brk); const footRest = add(new THREE.Mesh(new THREE.TorusGeometry(.13, .012, 6, 20), steelM()), x, .35, z, brk); footRest.rotation.x = Math.PI / 2; cyl(.16, .16, .02, steelM(), x, .012, z, brk); });
     const spot0 = new THREE.Group(); spot0.position.set(seatAt[0], 0, seatAt[1]); spot0.rotation.y = toBar; brk.add(spot0);
     laptop(0, 1.41, .56, Math.PI, spot0, 0xb9bfca);
     { const tape = mat(0x1e88e5, { roughness: .8 }), loop = new THREE.CatmullRomCurve3([V3(-.28, 0, .70), V3(-.25, .004, .78), V3(-.29, .008, .87), V3(-.37, .004, .85), V3(-.38, 0, .76), V3(-.32, .006, .70)], true);   // office ID on its lanyard
@@ -321,7 +328,7 @@ THREE.ColorManagement.enabled = false;
     if (night) { lampLight(0xffb870, 4.2, 7.5, .9, 3.1, -1.9); lampLight(0xffb870, 4.2, 7.5, 2.1, 3.1, 2.0); }
 
     /* ---------- wavy bench desks (continuous runs, round joints) ---------- */
-    const DR = new THREE.Group(); DR.position.set(3.62, 0, 0); DR.rotation.y = -Math.PI / 2; S.add(DR);
+    const DR = new THREE.Group(); DR.position.set(1.6, 0, 3.6); DR.rotation.y = Math.PI; S.add(DR);   // along the teal wall
     let desks = new THREE.Group(); DR.add(desks);
     function deskRun(pts, flip = -1) {   // `flip`: the section used from the other side
       const segs = [];
@@ -337,21 +344,23 @@ THREE.ColorManagement.enabled = false;
       return segs;
     }
     const runA = deskRun([[-1.25, -.35], [.05, -.1], [1.3, -.3], [2.2, .55]], 2);
-    const DRb = new THREE.Group(); DRb.position.set(2.25, 0, 5.6); DRb.rotation.y = Math.PI; S.add(DRb); desks = new THREE.Group(); DRb.add(desks);
+    const DRb = new THREE.Group(); DRb.position.set(5.5, 0, -.7); DRb.rotation.y = -Math.PI / 2; S.add(DRb);   /* along the glass */ desks = new THREE.Group(); DRb.add(desks);
     const runB = deskRun([[-.95, 1.75], [.45, 2.0], [1.8, 1.65], [3.15, 1.9]]);
     const face = s => Math.atan2(s.px, s.pz);
     const at = (s, f, side) => [s.cx + s.px * f + Math.cos(s.a) * (side || 0), s.cz + s.pz * f + Math.sin(s.a) * (side || 0)];
     function props(s, opts) {
       const [mx, mz] = at(s, -.18, opts.shift); const ry = face(s);
       const monT = opts.dim ? canvasTex(64, 36, (g, w, h) => { g.fillStyle = '#2b3140'; g.fillRect(0, 0, w, h); }) : (opts.tex || codeTex());
-      monitor(.75, .42, monT, mx, 1.03, mz, ry, s.g);
+      if (opts.laptop) { const [lx, lz] = at(s, .19); laptop(lx, 1.035, lz, ry, s.g, 0xb9bfca, monT); }
+      else monitor(.75, .42, monT, mx, 1.03, mz, ry, s.g);
       if (opts.dim) { const [cx, cz] = at(s, .82); officeChair(cx, cz, ry + Math.PI, teal, s.g); return; }
-      const [kx, kz] = at(s, .12); const kb = box(.5, .02, .16, mat(0xf2f2f2), kx, 1.04, kz, s.g); kb.rotation.y = ry;
+      if (!opts.laptop) { const [kx, kz] = at(s, .12); box(.5, .02, .16, mat(0xf2f2f2), kx, 1.04, kz, s.g).rotation.y = ry; }
       const [ux, uz] = at(s, .12, .36); box(.07, .025, .11, mat(0xf2f2f2), ux, 1.04, uz, s.g).rotation.y = ry;
       const [gx, gz] = at(s, .05, -.5); cyl(.05, .045, .12, mat(opts.mug || 0xfffaf0), gx, 1.09, gz, s.g);
       if (opts.book) { const [bx, bz] = at(s, .2, .55); box(.2, .03, .28, mat(opts.book), bx, 1.045, bz, s.g).rotation.y = ry; }
       if (opts.plant) { const [px2, pz2] = at(s, -.25, .55); smallPot(px2, 1.03, pz2, .8, s.g, { pot: 0xfff3dc }); }
       if (opts.phones) { const [hx, hz] = at(s, -.05, .58); const h = add(new THREE.Mesh(new THREE.TorusGeometry(.09, .022, 8, 18, Math.PI), mat(0x2b3140)), hx, 1.09, hz, s.g); h.rotation.set(Math.PI / 2, 0, ry); }
+      if (opts.who) return sit(opts.who, s, .62, 0, Math.PI, s.g);
       const [cx, cz] = at(s, .72); officeChair(cx, cz, ry + Math.PI, teal, s.g);
     }
     // my desk: two monitors (code + pipelines), mug, plant, headphones
@@ -361,15 +370,15 @@ THREE.ColorManagement.enabled = false;
       const [mx, mz] = at(s, -.16, -.28); monitor(.75, .42, codeTex(), mx, 1.03, mz, ry - .2, D);
       const [kx, kz] = at(s, .14, -.2); box(.5, .02, .16, mat(0xf2f2f2), kx, 1.04, kz, D).rotation.y = ry;
       const [gx, gz] = at(s, .1, .45); cyl(.05, .045, .12, mat(0xfffaf0), gx, 1.09, gz, D);
-      sit('office-phone', s, .98, .22, Math.PI - .75, D); }
+      sit('office-phone', s, .98, .22, Math.PI - .75, D, { lean: office ? .5 : 0 }); }
     props(runA[1], { mug: 0xffd23f, book: 0xff8fc2, phones: true });
-    { const s = runA[2], ry = face(s) + Math.PI, D = new THREE.Group(); DR.add(D);   // colleague 2, on the outer side, back to us
-      const [mx, mz] = at(s, .2, 0); monitor(.95, .46, codeTex(), mx, 1.03, mz, ry, D);
-      const [kx, kz] = at(s, -.14); box(.5, .02, .16, mat(0x2b3140), kx, 1.04, kz, D).rotation.y = ry;
+    { const s = runA[2], ry = face(s) + Math.PI, D = new THREE.Group(); DR.add(D);   // a free desk, used from the outer side
+      const [lx, lz] = at(s, -.08); laptop(lx, 1.035, lz, ry, D, 0xb9bfca);
       const [gx, gz] = at(s, -.05, .45); cyl(.05, .045, .13, mat(0x2b3140), gx, 1.1, gz, D);
-      sit('office-back', s, -.64, 0, 0, D, { low: true }); }
-    props(runB[0], { plant: true, mug: 0x2aa7c9 }); props(runB[1], { dim: true, shift: -.16 });
-    { const s = runB[2], ry = face(s), D = new THREE.Group(); DRb.add(D);   // colleague 3, one hand on the mouse
+      const [cx, cz] = at(s, -.72); officeChair(cx, cz, ry + Math.PI, teal, D); }
+    props(runB[2], { who: 'office-back', laptop: true, plant: true, mug: 0x2aa7c9 });   // colleague 2, at the corner end
+    props(runB[1], { dim: true, shift: .16 });
+    { const s = runB[0], ry = face(s), D = new THREE.Group(); DRb.add(D);   // colleague 3, one hand on the mouse
       const [mx, mz] = at(s, -.2, .46); monitor(.75, .42, canvasTex(320, 180, (g, w, h) => { g.fillStyle = '#10151c'; g.fillRect(0, 0, w, h); for (let i = 0; i < 4; i++) for (let k = 0; k < 9; k++) { g.fillStyle = '#26303c'; g.fillRect(12 + i * 76, 12 + k * 18, 68, 13); g.fillStyle = k === 4 && i === 2 ? '#ff7a3c' : '#5fe07a'; g.fillRect(16 + i * 76, 16 + k * 18, 5, 5); } }), mx, 1.03, mz, ry - .25, D);
       const [kx, kz] = at(s, .1, .3); box(.5, .02, .16, mat(0xf2f2f2), kx, 1.04, kz, D).rotation.y = ry;
       const [ux, uz] = at(s, .06, .02); box(.07, .025, .11, mat(0xf2f2f2), ux, 1.04, uz, D).rotation.y = ry;
@@ -388,12 +397,13 @@ THREE.ColorManagement.enabled = false;
     puffy(.42, .4, .2, mat(0xffd23f, { roughness: 1 }), -.62, .66, -.62, dome, .8, .3).rotation.y = .8; puffy(.42, .4, .2, mat(0xfff3dc, { roughness: 1 }), .1, .66, -.96, dome, .8, .3);
     if (night) lampLight(0xffb85e, 1.3, 4, 0, 1.0, 0, dome); smallPot(0, .52, 0, .75, dome, { pot: 0xfff3dc, plant: bush(.13, 18, { flower: 0xffd23f, flowers: 7 }) });
     cyl(.36, .34, .05, mat(0xd9a468), 0, .5, 0, dome, 32); cyl(.04, .04, .48, blackM(), 0, .25, 0, dome);
-    plantPot(-4.55, .15, .8, 0xffffff, null, true); plantPot(4.55, 4.1, .85, 0xffffff, null, true); plantPot(4.6, -1.7, .7, 0xffffff, null, false);
+    plantPot(-4.5, 4.05, .8, 0xffffff, null, true); plantPot(4.55, 4.1, .85, 0xffffff, null, true); plantPot(4.6, -1.7, .7, 0xffffff, null, false);
 
     /* ---------- the two walls that only show from inside: front and right ---------- */
     const insideOnly = [];
     if (night) { lampLight(0x9fc8ff, 1.1, 3.4, 2.9, 1.7, 1.2); lampLight(0xffb060, 2.2, 5, 1.6, 2.2, 2.9); }   // screens left on
     else [[3.1, -.9], [2.6, 1.4], [1.0, .2]].forEach(([x, z], i) => S.add(sunPatch([[x + .2, z - 1.0], [x + .2, z + .6], [x - 1.5, z - .2], [x - 1.5, z - 1.8]], 3, 2, 0xffd9a0, [.2, .2, .14][i])));
+    let easel;
     {
       const root = _S0;
       const F = new THREE.Group(); F.position.set(0, 0, RZ); F.rotation.y = Math.PI; root.add(F);
@@ -407,7 +417,7 @@ THREE.ColorManagement.enabled = false;
         ['ship the release', 'review PRs', 'rotate secrets', 'write the docs', 'coffee'].forEach((t, i) => { const y = 70 + i * 34, done = i < 2; g.strokeStyle = '#2b3140'; g.lineWidth = 3; g.strokeRect(22, y, 20, 20);
           if (done) { g.strokeStyle = '#1f9a4a'; g.beginPath(); g.moveTo(25, y + 10); g.lineTo(32, y + 18); g.lineTo(48, y - 6); g.stroke(); }
           text(g, t, 56, y + 18, 22, done ? '#9aa4ad' : '#2b3140', 600); if (done) { g.fillStyle = '#9aa4ad'; g.fillRect(56, y + 11, t.length * 13, 2); } }); });
-      const easel = new THREE.Group(); easel.position.set(1.9, 0, .55); easel.rotation.y = 0; F.add(easel);
+      easel = new THREE.Group(); easel.position.set(1.9, 0, .55); easel.rotation.y = 0; F.add(easel);
       box(1.5, 1.1, .05, mat(0xe8e8e6, { roughness: .5 }), 0, 1.65, 0, easel); plane(1.4, 1.0, mat(0xffffff, { map: todoT, roughness: .5 }), 0, 1.65, .03, easel).castShadow = false;
       [-.6, .6].forEach((x) => box(.05, 1.15, .05, dark, x, .575, -.05, easel)); box(1.3, .04, .1, dark, 0, 1.05, .04, easel);
       [-.6, .6].forEach((x) => box(.05, .05, .5, dark, x, .025, 0, easel));
@@ -421,15 +431,19 @@ THREE.ColorManagement.enabled = false;
 
     return {
       animate: (t, dt) => {
-        if (!flight.on) { if (t < flight.next) return; Object.assign(flight, { on: true, dir: Math.random() < .5 ? 1 : -1 }); jet.position.set(-flight.dir * (GW / 2 + .8), rnd(2.8, 3.5), .015); jet.scale.x = flight.dir; jet.visible = true; }
+        if (!flight.on) { if (t < flight.next) return; Object.assign(flight, { on: true, dir: Math.random() < .5 ? 1 : -1 }); jet.position.set(-flight.dir * (GW / 2 + .8), rnd(2.8, 3.5), .015); jet.scale.x = flight.dir; jet.visible = true; hall.userData.cue?.('plane'); }
         jet.position.x += flight.dir * dt * .35; jet.position.y += dt * .015;
         strobe.visible = !night || Math.floor(t * 1.5) % 2 === 0;
         if (Math.abs(jet.position.x) > GW / 2 + .9) { flight.on = jet.visible = false; flight.next = t + rnd(30, 70); } },
       palette: { wall: ['#f4efe6'], cap: 0xf4ede0, glass: ['back', 'right'], gap: .07 }, eye: V3(-.6, 1.6, .5),
+      corners: [V3(-4.45, 2.2, -3.95), V3(4.5, 2.3, -2.0), V3(4.45, 2.2, 3.95), V3(-4.45, 2.85, 4.1)],   // clear of the pillar and of heads
       hide: ['front', 'right', 'ceiling'], hideObjs: insideOnly,
       items: [
-        { tag: 'Galaxy', title: 'One platform, many products', text: 'Galaxy is the shared platform behind the B2B products: sign-in, users, onboarding, orders and billing are built once and every product plugs in. She built the sign-in at its centre, the IAM service behind SSO for 900+ enterprise users: OAuth 2.0, 2FA, RBAC, in Spring Boot.', at: V3(-4.85, 1.95, 2.4) },
-        ...awards.map(([title, date, gist], i) => ({ tag: date, title, text: `Spot Award for: ${gist}.`, at: trophyAt[i], fov: 24 })),
+        { kind: 'card', title: 'One platform, many products', text: 'Galaxy is the shared platform behind the B2B products: sign-in, users, onboarding, orders and billing are built once and every product plugs in.', sound: 'whoosh', at: V3(-4.85, 1.95, 2.5) },
+        { kind: 'card', title: 'The laptop at the pillar', text: 'Her part of Galaxy: the IAM service behind SSO for 900+ enterprise users. OAuth 2.0, 2FA and RBAC, in Spring Boot.', sound: 'clack', at: world(spot0, 0, 1.52, .56) },
+        { kind: 'card', title: 'The lanyard', text: 'Reddot Digital, intern, 2023. Vivasoft, Software Engineer, 2024. Grameenphone, Lead Solution DevOps, since Sep 2024.', sound: 'beep', at: world(spot0, -.31, 1.47, .72) },
+        { kind: 'card', title: 'The whiteboard', text: 'The DevOps half of the job: CI/CD pipelines, faster container builds and staging deploys.', sound: 'squeak', at: world(easel, 0, 1.65, .2) },
+        ...awards.map(([title, date, gist], i) => ({ kind: 'found', tag: date, title, text: `Spot Award for: ${gist}.`, sound: 'cheer', at: trophyAt[i], fov: 24 })),
       ] };
   }
 
@@ -584,13 +598,28 @@ THREE.ColorManagement.enabled = false;
     for (let i = 0; i < 4; i++) box(.06, .26, .22, mat(['#e8463a', '#3f7be0', '#ffd23f', '#2f9a4a'][i]), -.15 + i * .08, .98, .05, cab);   // binders
 
     const projT = canvasTex(720, 420, (g, w, h) => { g.fillStyle = '#d9a46a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2000; i++) { g.fillStyle = 'rgba(120,70,30,.3)'; g.fillRect(rnd(0, w), rnd(0, h), 2, 2); }
-      const cards = [['HANGMAN', 'C++ · 2020', '#fff6c8'], ['BOOKWORM BEAR', 'C++ word game', '#ffe0ec'], ['BONGOFOODIES', 'C++ + SQL', '#d8f0ff'], ['SIMCITY LIVEIT', 'JavaFX · OAuth', '#e6ffd8'], ['BUILD&BUDGET', '2023', '#fff'],
-        ['YUMCAST', '2023', '#fff6c8'], ['NOT-SO-CLASSROOM', 'React + Node', '#ffe0ec'], ['PANELOOZA', 'AI comics · Next.js', '#d8f0ff'], ['PACMAN AI', 'agents · RL', '#e6ffd8'], ['SHOBDO', 'Bangla voice UI', '#fff']];
+      const tints = ['#fff6c8', '#ffe0ec', '#d8f0ff', '#e6ffd8', '#fff'];
       g.strokeStyle = '#d4202a'; g.lineWidth = 2; g.beginPath(); for (let i = 0; i < 9; i++) { const x = 90 + (i % 5) * 138, y = 60 + Math.floor(i / 5) * 175; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
-      cards.forEach(([t, s, c], i) => { const x = 30 + (i % 5) * 138, y = 60 + Math.floor(i / 5) * 175; g.save(); g.translate(x + 60, y + 70); g.rotate(rnd(-.05, .05)); g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(-56, -66, 120, 140); g.fillStyle = c; g.fillRect(-60, -70, 120, 140);
-        g.fillStyle = '#3a2a1a'; let fs = 13; g.textAlign = 'center'; for (; fs > 8; fs--) { g.font = `800 ${fs}px Arial`; if (g.measureText(t).width < 108) break; } g.fillText(t, 0, -30); g.font = '12px Arial'; g.fillText(s, 0, -10); g.fillStyle = ['#ffd23f', '#7cc45a', '#4d9cf0', '#ff8fc2'][i % 4]; g.fillRect(-40, 10, 80, 44); g.fillStyle = '#e8343c'; g.beginPath(); g.arc(0, -62, 6, 0, 7); g.fill(); g.restore(); }); });
+      const fit = (txt, w, size, weight, min = 8) => { let fs = size; for (; fs > min; fs--) { g.font = `${weight} ${fs}px Arial`; if (g.measureText(txt).width <= w) break; } return fs; };
+      const wrap = (txt, w) => { const lines = []; let cur = ''; txt.split(' ').forEach(word => { const next = cur ? `${cur} ${word}` : word; if (cur && g.measureText(next).width > w) { lines.push(cur); cur = word; } else cur = next; }); lines.push(cur); return lines; };
+      corkboard.forEach(({ name, kind, course, tech }, i) => {
+        const x = 30 + (i % 5) * 138, y = 60 + Math.floor(i / 5) * 175;
+        g.save(); g.translate(x + 60, y + 70); g.rotate(rnd(-.05, .05)); g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+        g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(-56, -66, 120, 140); g.fillStyle = tints[i % 5]; g.fillRect(-60, -70, 120, 140);
+        g.fillStyle = '#e8343c'; g.beginPath(); g.arc(0, -62, 6, 0, 7); g.fill();
+        g.fillStyle = '#3a2a1a'; fit(name, 104, 13, 800); g.fillText(name, 0, -42);
+        let ks = 12, kl; for (; ; ks--) { g.font = `${ks}px Arial`; kl = wrap(kind, 104); if (kl.length < 3 || ks <= 9) break; } kl.forEach((l, k) => g.fillText(l, 0, -20 - (kl.length - 1) * 6.5 + k * 13));
+        g.font = 'italic 11px Arial'; g.fillStyle = '#6a5440'; g.fillText(course, 0, 4);
+        g.fillStyle = ['#ffd23f', '#7cc45a', '#4d9cf0', '#ff8fc2'][i % 4]; g.fillRect(-46, 16, 92, 44);
+        const lines = tech.split(', '); g.fillStyle = '#3a2a1a'; const fs = Math.min(...lines.map(l => fit(l, 84, 13, 800))); g.font = `800 ${fs}px Arial`;
+        lines.forEach((l, k) => g.fillText(l, 0, 38 + (k - (lines.length - 1) / 2) * 15 + fs / 3));
+        g.restore();
+      }); });
     const proj = new THREE.Group(); proj.position.set(0, 0, RZ - .04); proj.rotation.y = Math.PI; S.add(proj);
     box(3.1, 1.85, .06, mat(0x9a6a3a), 0, 2.95, 0, proj); plane(2.98, 1.73, mat(0xffffff, { map: projT, roughness: .95 }), 0, 2.95, .035, proj).castShadow = false;
+    // one sparkle per pinned card, found from the grid they were drawn on
+    const corkCards = corkboard.map(({ name, github }, i) =>
+      ({ title: name, link: github, fov: 22, at: world(proj, ((30 + (i % 5) * 138 + 60) / 720 - .5) * 2.98, 2.95 + (.5 - (60 + Math.floor(i / 5) * 175 + 70) / 420) * 1.73, .12) }));
 
 
     /* ---------- back-right corner: the coursework bookshelf ---------- */
@@ -647,13 +676,14 @@ THREE.ColorManagement.enabled = false;
       hide: ['front', 'right', 'ceiling'], hideObjs: [proj, G],
       animate: (t, dt) => { fans.forEach((f, i) => f.rotation.z -= dt * (8 + (i % 3))); const hue = (t * .08) % 1; rgbM.forEach((m, i) => m.color.setHSL((hue + i * .07) % 1, .85, .62)); },
       items: [
-        { tag: 'Coursework', title: 'The Transcript', text: 'Four years of CSE coursework, shelved by theme. CGPA 3.71/4.00, 181.75 credits, rank 27 of 86, First Class.', at: V3(3.75, 1.6, -4.0) },
-        { tag: 'B.Sc. · June 2024', title: 'The Degree', text: 'Bachelor of Science in Computer Science and Engineering, Islamic University of Technology, placed in the First Class.', at: V3(RX - .1, 2.5, -3.35) },
-        { tag: 'IUT · 2020–2024', title: 'The Red Heaven', text: 'B.Sc. in Computer Science and Engineering, Islamic University of Technology. CGPA 3.71/4.00.', at: V3(.2, 2.35, -4.3) },
-        { tag: 'Best Paper · SCI-2026', title: 'The picture in the picture', text: 'A Degradation-Aware Framework for Robust HiNet: Enhancing Invertible Neural Network-Based Steganography. Best Paper at SCI-2026, Hanoi.', at: V3(-3.5, 1.75, -3.95) },
-        { tag: 'Project · 2024', title: 'Eureka', text: 'An engineering study companion app that answers from your own notes, with RAG and Gemma. React Native.', at: V3(-.55, 1.73, 4.1) },
-        { tag: 'Project · 2023', title: 'Cadence', text: 'Speech emotion recognition: MLP, CNN, LSTM and CNN-LSTM models benchmarked on RAVDESS and CREMA-D, the best one (75% accuracy) served through a Flask API.', at: V3(-2.85, 1.73, 4.1) },
-        { tag: 'Coursework & teams', title: 'Four years on one corkboard', text: 'Hangman and Bookworm Bear (C++ games), BongoFoodies (C++ + SQL), SimCity LiveIt (JavaFX with Google/Facebook login), Build&Budget, YumCast, Not-So-Classroom, Panelooza (AI comics, Next.js) and Shobdosharothi.', at: V3(0, 2.95, 4.3) },
+        { title: 'The thesis poster', link: links.springer, fov: 24, at: V3(-RX + .1, 2.5, -.45) },
+        { link: '/certificates/best-paper-sci-2026.jpg', title: 'The best paper award', fov: 24, at: V3(-RX + .1, 2.5, 1.0) },
+        { link: '/certificates/iut-bsc-cse.jpg', title: 'The graduation certificate', fov: 24, at: V3(RX - .1, 2.5, -3.35) },
+        { kind: 'card', title: 'The transcript', text: 'Four years of CSE coursework, shelved by theme. CGPA 3.71/4.00, First Class.', sound: 'page', at: V3(3.75, 1.6, -4.0) },
+        { kind: 'note', title: 'Eureka', text: 'React Native, Python and GCP. A study app that answers from your own notes, with RAG and Gemma.', link: 'https://github.com/tirednemo/eureka', button: 'GitHub', at: V3(-.55, 1.73, 4.1) },
+        { kind: 'note', title: 'Cadence', text: 'Python, Keras and scikit-learn. Speech emotion recognition; the best model reaches 75% on RAVDESS and CREMA-D.', at: V3(-2.85, 1.73, 4.1) },
+        { title: 'The campus cat', sound: 'purr', fov: 24, at: V3(1.62, 1.25, -RZ + .27) },
+        ...corkCards,
       ] };
   }
 
@@ -786,10 +816,10 @@ THREE.ColorManagement.enabled = false;
     return { group: G,
       animate: () => {},
       items: [
-        { tag: 'Break', title: 'Anime between commits', text: 'The big screen is mostly for the next episode. The tall one holds the code.', at: W(MX, 1.75, BW + .35) },
-        { tag: 'Tinkering', title: 'Boxes on the shelf', text: 'A fork of Open Library, an OpenTelemetry experiment, and the portfolios before this one.', at: W(SX - .1, 2.5, BW + .2) },
-        { tag: 'Anime', title: 'Currently rewatching', text: 'Spy x Family, Doraemon, The Apothecary Diaries, Sakamoto Days, Saiki K., Barakamon and Umaru-chan, in no particular order.', at: W(.05, 2.9, BW + .3) },
-        { tag: 'Trophies', title: 'The other shelf', text: 'Top 10 of 1,600 at Geeky Solutions Learnathon 2.0 and 11th at IUT CodeRush (CTF). The figurines have the shelves above.', at: W(.05, 2.2, BW + .3) },
+        { title: 'The gaming monitor', link: links.steam, at: W(MX, 1.75, BW + .35) },
+        { title: 'Headphones', link: links.spotify, fov: 30, at: W(PX, DY + .3, BW + .3) },
+        { title: 'Anime figurines', link: links.anilist, at: W(.05, 2.9, BW + .3) },
+        { kind: 'card', tag: 'Trophies', title: 'The other shelf', text: 'Top 10 of 1,600 at Geeky Solutions Learnathon 2.0 and 11th at IUT CodeRush (CTF).', sound: 'cheer', at: W(.05, 2.2, BW + .3) },
       ] };
   }
 
@@ -1106,16 +1136,13 @@ THREE.ColorManagement.enabled = false;
         flies.forEach(f => { const { home, phase } = f.userData; f.position.set(home.x + Math.sin(t * .4 + phase) * .22, home.y + Math.sin(t * .7 + phase * 2) * .14, home.z); f.material.opacity = .22 + .78 * Math.max(0, Math.sin(t * 1.3 + phase * 3)) ** 2; });
         flicker(t, glim); },
       cam3Items: [
-        { tag: 'Window', title: 'Ten plants, one window', text: 'Hanging: blue daze and vermilion impatiens. On the sill: pink rain lily, red dwarf ixora, vinca, hot pink pentas, dwarf kamini, yellow hibiscus, lantana, and a Rangoon creeper climbing the frame.', at: V3(4.6, 1.5, -.4) },
-        { tag: 'Bookshelf', title: 'The detective shelf', text: 'Tin Goenda, Feluda and Kakababu. Dan Brown and Muhammed Zafar Iqbal\'s sci-fi.', at: V3(4.6, 1.5, 2.95) },
+        { title: 'The window plants', sound: 'water', at: V3(4.6, 1.5, -.4) },
+        { title: 'The bookshelf', link: links.storygraph, at: V3(4.6, 1.5, 2.95) },
       ],
       cam4Items: [
-        { tag: 'Travel', title: 'Fridge magnets', text: 'Malaysia (2017), Singapore and Thailand (2019), then Japan, Korea and China (2026). One magnet per trip.', at: V3(-4.6, 1.4, 3.95) },
-        { tag: 'Languages', title: 'The Duolingo owl', text: 'Japanese on Duolingo, German just started, and a little Korean. The owl insists on a daily streak.', at: V3(taken ? 4.52 : 3.77, .8, -3.8) },
-        { tag: 'Loft', title: 'Bed up the stairs', text: 'A sleeping loft over the bathroom, reached by a stair cupboard with drawer steps and a wardrobe. Yellow sheets and fairy lights.', at: V3(-3.3, 3.0, -3.25) },
-        { tag: 'Languages', title: 'The fridge, in three languages', text: 'Sticky notes in Japanese, German and Korean on everything that stands still.', at: V3(-4.6, 1.15, 3.95) },
-        { tag: 'Watchlist', title: 'The anime corner', text: 'Spy×Family, Doraemon, The Apothecary Diaries, Sakamoto Days, Saiki K., Barakamon, Himouto! Umaru-chan. Mostly isekai and slice of life.', at: V3(1.45, 1.05, -4.1) },
-        { tag: 'Practice', title: 'Guitar & ukulele', text: 'Learning both with Yousician.', at: V3(.0, 1.3, -3.9) },
+        { title: 'Fridge magnets', sound: 'click', at: V3(-4.6, 1.4, 3.95) },
+        { kind: 'bubble', tag: 'Green owl', title: 'The Duolingo owl', text: 'No streak freezes left 🔪', sound: 'dun', at: V3(taken ? 4.52 : 3.77, .8, -3.8) },
+        { title: 'Guitar and ukulele', sound: 'strum', at: V3(.0, 1.3, -3.9) },
       ] };
   }
 
@@ -1126,17 +1153,19 @@ THREE.ColorManagement.enabled = false;
      CAM 04 looks from (+x,+z): sees BACK + LEFT walls (loft, foyer, kitchen, dining, anime, music, armchair); FRONT + RIGHT are cut away. */
   function studio() {
     const activity = activityNow(), life = studioLife(activity), work = studioWork(activity);
+    const items = [...work.items, ...life.cam3Items, ...life.cam4Items];   // one room, so both cameras offer the same sparkles
     roundRug(1.6, ['#f6c44e', '#fff6e0', '#fdeec8', '#fff6e0', '#fdeec8', '#fff6e0', '#fdeec8'], .1, 1.0);
     const pal = { plain: true, four: true, wood2: true, paper: ['#fdefc0', '#fbe8ac', '#ffffff', '#f5b13a'], band: null, cap: 0xf6ead2, sun: .84, hemi: .44, sunAt: [8, 10, 3.5], holes: { right: { rect: { x: -.4, y: .7, w: 3.5, h: 3.0 } } } };
     S.traverse(m => { if (m.material && m.material.isMeshBasicMaterial) m.castShadow = false; });   // glowing bulbs and screens should not throw shadows
     const anim = (t, dt) => { work.animate(t, dt); life.animate(t, dt); };
+    const corners = [V3(-4.2, 3.75, -3.9), V3(4.5, 2.8, -4.0), V3(4.45, 2.4, 3.95), V3(-4.45, 2.2, 3.95)];   // the first is up on the loft
     return [
       { code: 'CAM 03', title: 'The Workstation', tag: 'side projects', intro: 'Her desk.', palette: pal, animate: anim,
         hide: ['back', 'left', 'ceiling'], hideObjs: [life.backWall, life.loft, life.frontLeft].filter(Boolean),
-        home: { pos: V3(-8.6, 9.4, -10.2), at: V3(2.3, 1.3, 2.0) }, eye: V3(2.0, 1.6, 1.0), look: { yaw: 159, pitch: -2 }, items: work.items.concat(life.cam3Items || []) },
+        home: { pos: V3(-8.6, 9.4, -10.2), at: V3(2.3, 1.3, 2.0) }, eye: V3(2.0, 1.6, 1.0), corners, look: { yaw: 159, pitch: -2 }, items },
       { code: 'CAM 04', title: 'The Studio', tag: 'off duty', intro: 'The rest of the flat.', palette: pal, animate: anim,
         hide: ['front', 'right', 'ceiling'], hideObjs: [work.group, life.rightWall].filter(Boolean),
-        home: { pos: V3(12.5, 11.5, 14.5), at: V3(-1.2, 1.4, -1.0) }, eye: V3(.3, 1.6, -.3), look: { yaw: 45, pitch: -13 }, items: life.cam4Items || life.items || [] },
+        home: { pos: V3(12.5, 11.5, 14.5), at: V3(-1.2, 1.4, -1.0) }, eye: V3(.3, 1.6, -.3), corners, look: { yaw: 45, pitch: -13 }, items },
     ];
   }
 
@@ -1145,9 +1174,24 @@ const cameras = [[gpOffice, 0], [iutLab, 0], [studio, 0], [studio, 1]], built = 
 
 /** the room a camera looks into. A room is only built when it is first opened, so a slow device never pays for the others */
 export function roomAt(index) {
-  const [build, view] = cameras[index];
-  if (!built.has(build)) built.set(build, makeRoom(build));
-  return built.get(build)[view];
+  const [build, view] = cameras[index], now = lookKey(index), old = built.get(build);
+  if (old?.key !== now) { if (old) scrap(old.views[0].scene); built.set(build, { key: now, views: makeRoom(build) }); }
+  return built.get(build).views[view];
+}
+
+/** hand a replaced room's memory back to the graphics card. Anything the new room shares with it is simply sent again */
+function scrap(scene) {
+  scene.traverse((o) => {
+    o.geometry?.dispose(); o.shadow?.dispose();
+    for (const m of [o.material].flat()) if (m) { [...Object.values(m).filter((t) => t !== m.envMap), ...Object.values(m.uniforms ?? {}).flatMap((u) => u.value)].forEach((t) => t?.isTexture && t.dispose()); m.dispose(); }
+  });
+}
+
+/** what a camera's room looks like right now: a room built under another key is out of date and gets built again.
+    Only what shows in that room counts, so the office isn't rebuilt because she picked up her ukulele at home */
+export function lookKey(index) {
+  const [build] = cameras[index], doing = activityNow();
+  return `${isNight()}:${build === studio ? doing : build === gpOffice ? doing === 'away' : ''}`;
 }
 
 function makeRoom(build) {
@@ -1173,5 +1217,6 @@ function makeRoom(build) {
   simplify(scene, night);
   mergeStill(scene, toggled);
   const panes = []; scene.traverse((o) => { if (o.material?.uniforms?.time) panes.push(o.material.uniforms.time); });
-  return views.map((view) => ({ ...view, animate: (t, dt) => { view.animate?.(t, dt); for (const time of panes) time.value = t; }, scene, walls: scene.userData.walls, hideAll, outsideAll }));
+  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => V3(x * 4.45, 2.2, z * 3.95));
+  return views.map((view) => ({ corners, ...view, animate: (t, dt) => { view.animate?.(t, dt); for (const time of panes) time.value = t; }, scene, walls: scene.userData.walls, hideAll, outsideAll }));
 }

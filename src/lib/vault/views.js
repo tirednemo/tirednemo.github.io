@@ -50,9 +50,9 @@ function tower(g, x, base, w, h, col, night, { side = .2, floors = 22, pitch = 2
   if (R() < .8) { g.fillStyle = night ? '#1d2443' : '#b9bfc9'; const bx = x + R(.1, .5) * w; g.fillRect(bx, y - 24, w * .26, 20); g.fillStyle = night ? '#141a33' : '#2f3642'; for (let k = 0; k < 2; k++) { const tx = x + w * (.62 + k * .15); g.beginPath(); g.roundRect(tx, y - 20, 16, 15, 4); g.fill(); } }   // stair head and black water tanks
   if (haze) { const hz = g.createLinearGradient(0, y, 0, base); hz.addColorStop(0, `rgba(${haze},.0)`); hz.addColorStop(1, `rgba(${haze},.75)`); g.fillStyle = hz; g.fillRect(x - 4, y - 28, w + 8, h + 28); }
 }
-let dhaka;
+const dhakas = {};
 export function dhakaView(night, w, h, shift = 0) {
-  dhaka ||= (() => { seed = 11;
+  const dhaka = dhakas[night] ||= (() => { seed = 11;
     const far = canvasTex(2048, 1024, (g, W, H) => {
       const base = night ? [38, 48, 98] : [176, 204, 230];
       for (let i = 0; i < 46; i++) { const x = i * W / 45 + R(-20, 20), bw = R(26, 70), bh = R(40, 190) * (.6 + .5 * Math.sin(i * .35) ** 2), k = R(-10, 12); g.fillStyle = `rgb(${base.map((c) => c + k | 0)})`; g.fillRect(x, HOR + 12 - bh, bw, bh + 40);
@@ -77,9 +77,9 @@ export function dhakaView(night, w, h, shift = 0) {
 }
 
 /* ================= IUT: the red campus across the lake, in the rain ================= */
-let campus;
+const campuses = {};
 export function campusView(night, w, h, shift = 0) {
-  campus ||= (() => { seed = 23; const W = 1600, H = 960, Y = 560;   // Y = the far shore
+  const campus = campuses[night] ||= (() => { seed = 23; const W = 1600, H = 960, Y = 560;   // Y = the far shore
     const back = soft(W, H, (g) => { sky(g, W, H, night ? [[0, '#0b1330'], [.4, '#1f2f5c'], [.58, '#41507e'], [1, '#1c2b4a']] : [[0, '#7f97ab'], [.35, '#a9bcc8'], [.58, '#e4e9e4'], [1, '#c6d6cc']]);
       for (let i = 0; i < 26; i++) glow(g, R(0, W), R(0, 330), R(120, 260), night ? '70,86,140' : pick(['255,255,255', '120,140,160']), night ? .3 : .34);
       if (night) glow(g, 420, 160, 210, '200,215,255', .5); });
