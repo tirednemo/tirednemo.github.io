@@ -18,6 +18,7 @@
 	import Vault from '#lib/Vault.svelte';
 	import Window from '#lib/Window.svelte';
 	import { play } from '#lib/sound.svelte.ts';
+	import { track } from '#lib/analytics.ts';
 	import { resetVault, vault } from '#lib/vault.svelte.ts';
 	import type { LucideIcon } from '@lucide/svelte';
 	import BrickWall from '@lucide/svelte/icons/brick-wall';
@@ -112,12 +113,14 @@
 	);
 
 	function openVault() {
+		track('vault:open');
 		if (vault.unlocked) openApp = monitor;
 		else gate = true;
 		viewing.set(null);
 	}
 
 	function launch(app: App) {
+		track(`app:${app.label}`);
 		if (app.content) {
 			openApp = app;
 			gate = false;
@@ -200,6 +203,7 @@
 			open={gate}
 			onclose={() => (gate = false)}
 			onunlock={() => {
+				track('vault:unlocked');
 				gate = false;
 				openApp = monitor;
 			}}

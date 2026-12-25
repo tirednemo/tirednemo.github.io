@@ -16,6 +16,7 @@
 	import { setVolume, sound, toggleMute } from '#lib/sound.svelte.ts';
 	import Static from '#lib/Static.svelte';
 	import { ambient, muffle, playEffect, setLevel, type Ambient } from './audio.ts';
+	import { slug, track } from '#lib/analytics.ts';
 	import { cams } from './cams.ts';
 	import FeedTile from './FeedTile.svelte';
 	import Popup from './Popup.svelte';
@@ -250,6 +251,7 @@
 	});
 
 	function focus(item: Item) {
+		track(`vault:item:${slug(cams[index].name)}:${slug(item.title)}`);
 		active = item;
 		ready = false;
 		seen.add(item);
@@ -286,6 +288,12 @@
 		return () => ambient(null);
 	});
 	// a card open dulls the ambient so its effect comes through
+	$effect(() => {
+		if (loaded) track(`vault:feed:${slug(cams[index].name)}`);
+	});
+	$effect(() => {
+		if (inside) track('vault:inside');
+	});
 	$effect(() => setLevel(sound.volume));
 	$effect(() => muffle(!!active?.kind && ready));
 	$effect(() => {
